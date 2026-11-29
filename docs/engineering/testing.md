@@ -9,8 +9,8 @@ What gets tested, where, and from which phase on. A result only counts once it h
 | **Nested session** in the dev VM (`tools/dev-nested.sh`) | Shell and KWin work: looks, keyboard, behavior. Agents check their work with `tools/screenshot-nested.sh` | 0 |
 | **CI** (GitHub Actions, Arch container) | Repo checks, builds, unit tests, QML lint, headless UI tests | 0 |
 | **Dev VM login session** | The full JadroOS session from the login screen; Plasma fallback | 1 |
-| **Real PC on the separate SSD** | Glass, animation smoothness, NVIDIA, high refresh rates, multi-monitor, daily use | 4 |
-| **Disposable QEMU/OVMF test VM** | ISO boot, automated "boots to desktop" screenshot checks | 5 |
+| **Disposable UEFI test VM** on the gaming PC | ISO boot, automated "boots to desktop" screenshot checks | 5 |
+| **Laptop booting the live ISO from USB** | Glass, animation smoothness, real GPU, external monitors, daily use | 5 |
 | **Two-disk QEMU VM** | Windows boot switch, installer disk safety, rollback | 8, 9 |
 | **Physical dual boot** | Boot switch on real firmware, games on NVIDIA | 8 (after VM gate) |
 
@@ -27,7 +27,7 @@ The VMware dev VM does **not** prove GPU performance, VRR/HDR, anti-cheat or hig
 | Integration | D-Bus contract tests with shared fixtures, mock vs. real service, isolated D-Bus session and test data |
 | Security (Phase 7+) | Prompt injection, spoofed caller, replay, symlink traversal, privilege denial, kill switch, quota exhaustion |
 | VM / platform (Phase 5+) | UEFI boot, live ISO, update failure, rollback, boot target readback, unselected disk unchanged |
-| Physical (Phase 4+) | GPU frame times, high refresh, suspend/resume, USB/audio, games |
+| Physical (Phase 5+) | GPU frame times, high refresh, suspend/resume, USB/audio, games |
 
 ## Per-language basics
 
@@ -58,7 +58,8 @@ Report p50/p95 over 30+ runs, warm and cold separately, with hardware, driver, r
 ## Hardware matrix
 
 - QEMU/OVMF with virtio display/disk, two independent disk images (Phase 5+)
-- Owner's PC: Intel i9-14900KF, RTX 3070, 32 GB, 1080p high refresh plus mixed monitors (Phase 4+)
+- Dev host: owner's gaming PC (Intel i9-14900KF, RTX 3070, 32 GB, Windows 11 + VMware) runs the dev VM and test VMs; not a JadroOS hardware target until the owner decides to install it there
+- Owner's laptop: first real-hardware target via live USB (Phase 5+, specs recorded in T5.7)
 - Before public beta: an AMD GPU system, an Intel iGPU laptop, a mixed-DPI laptop + external display
 
 ## Release blockers

@@ -11,7 +11,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 ### Up next
 | Who | Next ticket(s) | Notes |
 |---|---|---|
-| Owner | T0.1 merge foundation, T0.2 license, T0.3 dev VM | Agents can't start until T0.1 and T0.3 are done |
+| Owner | T0.1 merge foundation, T0.2 license, T0.3 dev VM (install VMware + Arch by hand, then the setup-agent prompt does the rest) | Agents can't start until T0.1 and T0.3 are done |
 | Codex | T0.4 → T0.5 (spike), T0.6 in parallel | T0.5 decides how the shell talks to KWin. Claude's Phase 1 dock/menu bar depend on it |
 | Claude | T0.7 → T0.8 | T0.8 needs Codex's `dev-nested.sh` (T0.4) |
 

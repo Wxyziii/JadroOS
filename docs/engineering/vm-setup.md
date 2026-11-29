@@ -1,12 +1,23 @@
 # Setting up the development environment (ticket T0.3)
 
-**Who:** the owner, by hand. **When:** Phase 0, before agents start.
+**When:** Phase 0, before agents start.
 
-**Result:** a Windows 11 PC running one Arch Linux development VM (KDE Plasma installed, used for building and the nested JadroOS session), with Claude Code and Codex working in two separate git worktrees.
+**The layout**
 
-Why a VM: the agents never get access to your Windows install or your files, and a snapshot undoes any mess. The VM is for **development**, not for judging GPU performance; that happens on the separate SSD in Phase 4 (T4.9).
+| Where | What happens there |
+|---|---|
+| **Gaming PC (Windows 11)** | Runs VMware. Nothing else is installed on Windows |
+| **Dev VM** (Arch Linux inside VMware) | Claude Code and Codex develop here and run the JadroOS desktop in a window to check their work |
+| **Test VM** (from Phase 5) | Boots each JadroOS ISO to check it works |
+| **Laptop** (from Phase 5) | Boots the finished ISO from a USB stick: first real-hardware test (T5.7) |
 
-Sizing on a 32 GiB host: dev VM 8 vCPU, 12 GiB RAM (16 when nothing else runs), 150 GB thin disk. Later (Phase 5) a separate disposable QEMU test VM is added.
+Arch is never installed on any of your devices directly. It only lives inside the VM, and deleting the VM removes it.
+
+Why a VM: the agents never get access to your Windows install or your files, and a snapshot undoes any mess. The VM is for **development**, not for judging GPU smoothness; the laptop does that from Phase 5.
+
+**Who does what:** you do steps 1–2 by hand (install VMware, install Arch in the VM), plus browser sign-ins and running `sudo` commands after reading them. For steps 3–7 you can either follow this guide yourself or **let Claude Code do them** with the [setup-agent prompt](setup-agent-prompt.md) (see "Shortcut" after step 2).
+
+Sizing on a 32 GiB host: dev VM 8 vCPU, 12 GiB RAM (16 when nothing else runs), 150 GB thin disk.
 
 ## 1. Install virtualization software
 Use VMware Workstation Pro on Windows (official download: https://knowledge.broadcom.com/external/article/368734/). Check CPU virtualization is enabled in firmware. **Enable 3D acceleration** for the VM: the nested KWin session needs working OpenGL. If the desktop freezes with 3D on, update VMware Tools, then try with 3D off and note in your T0.3 PR that nested sessions may be slow. Don't disable Windows security features for VM performance.
@@ -24,6 +35,16 @@ ping -c 3 archlinux.org
 archinstall
 ```
 In `archinstall` choose: your language/keyboard/timezone, **only the virtual disk**, automatic layout (Btrfs recommended), systemd-boot, a normal user with a password, profile **Desktop → KDE Plasma**, PipeWire audio, NetworkManager, the standard `linux` kernel. Check the summary (especially the disk) before installing. Reboot, remove the ISO, log into **Plasma (Wayland)**.
+
+## Shortcut: let Claude Code do steps 3–7
+In the VM, open Konsole and install Claude Code (official installer), then start it in your home folder:
+```sh
+curl -fsSL https://claude.ai/install.sh | bash
+```
+```sh
+claude
+```
+Sign in through the browser, then paste the prompt from [setup-agent-prompt.md](setup-agent-prompt.md). Claude checks the VM, writes a setup script for you to read and run with `sudo`, installs Codex, clones the repo, creates both worktrees, checks that a nested KWin session works, and reports what's done. You still do the GitHub and Codex browser sign-ins and run the `sudo` parts yourself. If you use the shortcut, skip to step 8 afterwards.
 
 ## 3. Install the development tools
 ```sh
@@ -101,6 +122,7 @@ git fetch origin && git worktree add -b claude/T0.8-shell-skeleton ../jadro-clau
 
 ## 9. Later environments
 - **Phase 1:** install the JadroOS session file by hand (instructions come with T1.5) and pick "JadroOS" at the login screen. Keep Plasma as the fallback.
-- **Phase 4 (T4.9):** install Arch on the **separate physical SSD** and run the JadroOS session there for real-GPU testing. Back up Windows and your BitLocker recovery key first. Agents never write to physical disks.
-- **Phase 5:** add a disposable QEMU/OVMF test VM for ISO boots (QEMU may need to run on the real-hardware Arch install, because nested virtualization in VMware is unreliable).
+- **Phase 5, test VM:** ISOs are tested in a disposable UEFI VM on the gaming PC. Preferred: turn on **"Virtualize Intel VT-x/EPT"** in the dev VM's VMware settings, so the agents can boot ISOs with QEMU/KVM *inside* the dev VM and take automated screenshots (T5.4). If Windows features like Hyper-V or Memory Integrity block nested virtualization, use QEMU without KVM (slower, still works) or a second VMware VM that you boot by hand. T5.4 records which works.
+- **Phase 5, laptop (T5.7):** write the live ISO to a USB stick and boot it on the laptop. A live ISO runs from the USB and changes nothing on the laptop's disk. This is the first real-hardware test.
+- **Later (installer, Phase 9):** installing JadroOS onto a real disk is only ever done by you, after the two-disk VM tests pass. Agents never write to physical disks.
 - **Phase 8–9:** boot-switch and installer tests use two-disk VMs first; physical dual-boot testing only after the VM gate, with you supervising.

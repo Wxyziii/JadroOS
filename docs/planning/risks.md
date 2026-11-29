@@ -5,7 +5,7 @@ Severity/likelihood are preliminary qualitative ratings; reassess at each phase 
 |---|---|---|---|
 | KWin private ABI breakage | high | high | supported API first, pin tested versions, fallback session |
 | Quickshell–KWin integration gaps (window list, focus, global menu) | high | medium | T0.5 spike before Phase 1 UI work; fallback to own Qt shell with LayerShellQt (ADR-0005) |
-| VM can't show real GPU behavior | medium | high | real-hardware testing from Phase 4 (T4.9) instead of at the end |
+| VM can't show real GPU behavior | medium | high | first live ISO on the laptop in Phase 5 (T5.7) instead of at the end |
 | True glass compositor performance | high | high | effect spike, frame budget, static tint fallback |
 | Provider auth/terms change | high | high | adapter isolation, official docs, no unauthorized workarounds |
 | Instant quota misrouting | high | medium | explicit routing tests and no silent fallback |

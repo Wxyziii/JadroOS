@@ -29,8 +29,8 @@ The desktop comes first, then everything plugs into it. Ten phases ([ADR-0006](d
 | 1 Desktop core | "JadroOS" login session with wallpaper, menu bar, Dock, traffic-light windows |
 | 2 Window management | Alt+Tab, snapping, minimize-to-Dock, Mission Control |
 | 3 Spotlight + AI handoff | Local search, AI tabs open the official ChatGPT/Claude/Codex/Claude Code |
-| 4 Surfaces and polish | Control Center, notifications, lock screen, global menu, glass, themed apps; first real hardware |
-| 5 Distro platform | Packages, own repo, live ISO booting in QEMU |
+| 4 Surfaces and polish | Control Center, notifications, lock screen, global menu, glass, themed apps |
+| 5 Distro platform | Packages, own repo, live ISO booting in a test VM and on the laptop (first real hardware) |
 | 6 System apps | Settings, Files, Welcome, Activity, Devices, App Center, remote control over Tailscale |
 | 7 Native AI and agents | Answers in Spotlight, agents, permission broker, local AI |
 | 8 Windows and gaming | Restart into Windows and back, Gaming Center, Wine, game streaming |

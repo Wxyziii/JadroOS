@@ -16,8 +16,8 @@ Phases are dependency-based, not dates.
 | **1** | Desktop core | Log into a "JadroOS" session with wallpaper, menu bar, Dock and traffic-light windows | Claude (UI), Codex (session) |
 | **2** | Window management | Alt+Tab, snapping, minimize-to-Dock, Mission Control and workspaces | Claude, Codex |
 | **3** | Spotlight + AI handoff | Spotlight finds apps, settings and files, and sends questions to ChatGPT/Claude/Codex/Claude Code | Both |
-| **4** | System surfaces and polish | Control Center, notifications, lock screen, global menu, glass, themed apps. **First tests on real hardware** | Claude, Codex, Owner |
-| **5** | Distro platform | Packages, your own pacman repo, a live ISO that boots into JadroOS in QEMU | Codex, Claude (login/boot visuals) |
+| **4** | System surfaces and polish | Control Center, notifications, lock screen, global menu, glass, themed apps | Claude, Codex |
+| **5** | Distro platform | Packages, your own pacman repo, a live ISO that boots into JadroOS in a test VM **and on the laptop from USB (first real hardware)** | Codex, Claude (login/boot visuals), Owner (laptop) |
 | **6** | System apps | Settings, Files, Welcome, Activity, Devices, App Center, and remote control over Tailscale | Claude (UI), Codex (backends) |
 | **7** | Native AI and agents | Answers inside Spotlight, Codex/Claude agents, permission broker, local AI | Codex (services), Claude (UI) |
 | **8** | Windows and gaming | One-click restart into Windows (and back), Gaming Center, Wine/Proton app support, low-latency game streaming | Codex, Claude, Owner (hardware) |
@@ -41,7 +41,7 @@ flowchart LR
 | Any root/privileged code (polkit helpers, system broker) | Phase 7 | Needs the permission broker design and security review first |
 | Real AI provider API calls or sign-in flows | Phase 7 | Phase 3 only opens the official apps/sites. No credentials, no billing |
 | ISO / archiso work | Phase 5 | Nothing worth shipping on an ISO until the desktop exists |
-| Testing on real hardware | Phase 4 | Glass, animations, NVIDIA and high refresh rates can't be judged in a VM |
+| Testing on real hardware | Phase 5 (first live ISO on the laptop) | Needs a bootable ISO; until then all testing happens in the dev VM |
 | Anything touching disks, boot entries or firmware | Phase 8 (boot switch), Phase 9 (installer), and **only in VMs** until the VM gate passes | Can destroy data or the Windows install |
 | Your own versions of mature apps (mail, office, browser) | After Phase 9 | Use existing apps first |
 
@@ -57,7 +57,7 @@ flowchart LR
 |---|---|---|---|
 | T0.1 | Owner | none | Review and merge the foundation PR into `main` |
 | T0.2 | Owner | none | Choose a license ([licensing.md](../engineering/licensing.md); GPL-3.0-or-later recommended for shell/KWin parts) |
-| T0.3 | Owner | T0.1 | Dev VM set up per [vm-setup.md](../engineering/vm-setup.md), with both agents installed and worktrees created |
+| T0.3 | Owner (+ setup agent) | T0.1 | Dev VM on the gaming PC set up per [vm-setup.md](../engineering/vm-setup.md) (Claude can do most of it with the [setup-agent prompt](../engineering/setup-agent-prompt.md)), with both agents installed and worktrees created |
 | T0.4 | Codex | T0.1 | `tools/dev-nested.sh`: starts `kwin_wayland --windowed` with `desktop/shell` loaded in Quickshell; `tools/screenshot-nested.sh` saves a PNG of the nested session (agents use this to check their work) |
 | T0.5 | Codex | T0.4 | **Spike:** how the Quickshell shell gets the window list, focused window, activate/minimize under KWin (options in [ADR-0005](../decisions/0005-quickshell-shell.md)). Result written into ADR-0005 |
 | T0.6 | Codex | T0.1 | CI on GitHub Actions in an Arch container: `scripts/check_repo.py`, CMake build, `qmllint` on the shell, `cargo test` for `services/policy` |
@@ -133,9 +133,9 @@ flowchart LR
 
 ---
 
-## Phase 4: System surfaces and polish (first real hardware)
+## Phase 4: System surfaces and polish
 
-**Goal:** a desktop you could use every day on your own PC.
+**Goal:** a desktop that feels complete in the dev VM, ready to be packaged.
 
 | Ticket | Owner | Depends on | Deliverable |
 |---|---|---|---|
@@ -147,11 +147,10 @@ flowchart LR
 | T4.6 | Claude | T1.4 | Glass material: KWin blur/tint effect for shell surfaces, solid fallback, frame-time measurements |
 | T4.7 | Codex | T0.7 | Theme generator: tokens to Kvantum (Qt apps), GTK3 theme and GTK4 color CSS |
 | T4.8 | Claude | T4.7 | Theme content: Qt/GTK styling, original icon set (start with core apps), cursor, sounds |
-| T4.9 | Owner | T1.5 | Install Arch on the separate SSD and run the JadroOS session on the RTX 3070 / high-refresh display |
 
 **Exit gate**
-- [ ] Session used for a full day on real hardware without falling back to Plasma; issues filed
-- [ ] Frame-time measurements for glass at 60 Hz and high refresh on the real GPU, with fallback working
+- [ ] Session used for a full working day in the dev VM without falling back to Plasma; issues filed
+- [ ] Glass works with the solid fallback in the VM; frame-time measurement method ready for T5.7
 - [ ] Global menu works for Qt, GTK3 and LibreOffice; fallback menu for the rest
 - [ ] A11Y-01 checks for all Phase 1–4 surfaces
 
@@ -169,9 +168,11 @@ flowchart LR
 | T5.4 | Codex | T5.3 | `tools/run-vm.sh` and `tools/vm-screenshot.sh`: QEMU/OVMF boot with QMP, automated "boots to desktop" check |
 | T5.5 | Claude | T0.7 | SDDM login theme and Plymouth boot splash |
 | T5.6 | Codex | T5.4 | CI builds packages and ISO on a trusted runner |
+| T5.7 | Owner (Claude helps analyze) | T5.3 | **First real hardware:** write the live ISO to a USB stick, boot it on the laptop, record the laptop's specs, use it for a day, measure glass frame times and animation smoothness, file issues |
 
 **Exit gate**
-- [ ] OS-01: ISO boots in a UEFI QEMU VM to the JadroOS desktop, verified by automated screenshot
+- [ ] OS-01: ISO boots in a UEFI test VM to the JadroOS desktop, verified by automated screenshot
+- [ ] The same ISO boots on the laptop from USB; glass frame times and fallback measured on its real GPU; day-of-use issues filed (T5.7)
 - [ ] Every package builds in a clean chroot; repo is signed
 
 ---
@@ -262,9 +263,9 @@ flowchart LR
 | AI answers directly inside Spotlight, AI agents doing tasks | 7 |
 | Local AI models | 7 |
 | Control Center, notifications, lock screen | 4 |
-| Glass / blur | 4 |
+| Glass / blur | 4 (measured on real hardware in 5) |
 | Qt and GTK apps themed to match | 4 |
-| Running on your real PC | 4 |
+| Running on real hardware (live ISO on the laptop) | 5 |
 | Login screen and boot splash | 5 |
 | Live ISO | 5 |
 | Settings, Files, Activity, Devices, App Center, Welcome | 6 |

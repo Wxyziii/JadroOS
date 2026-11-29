@@ -10,4 +10,4 @@
 
 **Consequences:** rolling-release discipline (full upgrades only, tested version pins), dependence on KWin's script/effect/decoration APIs and on Quickshell–KWin compatibility.
 
-**Validation:** T0.5 (window list under KWin), Phase 1–2 exit gates (session, decoration, effects), T4.9 (NVIDIA, multi-monitor, high refresh on real hardware). Revisit only if measured blockers can't be solved upstream.
+**Validation:** T0.5 (window list under KWin), Phase 1–2 exit gates (session, decoration, effects), T5.7 (first real hardware: live ISO on the laptop), Phase 8 (NVIDIA, high refresh). Revisit only if measured blockers can't be solved upstream.

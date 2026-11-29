@@ -6,7 +6,7 @@ This page is the whole development process: who does what, how a ticket goes fro
 
 | Role | Does | Never does |
 |---|---|---|
-| **Owner** (the human) | Picks priorities, reviews and merges every PR, runs anything that needs `sudo`, tests on real hardware, approves licenses, security-sensitive changes and releases | — |
+| **Owner** (the human) | Picks priorities, reviews and merges every PR, runs anything that needs `sudo`, tests on real hardware (the laptop), approves licenses, security-sensitive changes and releases | — |
 | **Claude Code** | Builds the **desktop**: shell (menu bar, Dock, Spotlight UI, Control Center…), KWin decoration and effects, design system, themes, app UIs | Run `sudo`, merge PRs, edit Codex-owned paths without a ticket |
 | **Codex** | Builds the **platform**: dev/VM tooling, CI, session, search and agent services, providers, KWin scripts that are pure logic, packaging, ISO, installer, boot switch | Run `sudo`, merge PRs, edit Claude-owned paths without a ticket |
 
