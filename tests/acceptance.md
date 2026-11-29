@@ -31,13 +31,14 @@ Manual checks that back each phase's exit gate in the [roadmap](../docs/planning
 - [ ] Notifications grouped by app; hidden on lock screen; Do Not Disturb works
 - [ ] Lock screen passes security review
 - [ ] Global menu for Qt, GTK3 and LibreOffice apps; fallback menu for others
-- [ ] Glass frame times measured on the real GPU at 60 Hz and high refresh; solid fallback works; reduced transparency works
-- [ ] A full day of use on the physical SSD install; mixed-monitor scaling and refresh rates
+- [ ] Glass solid fallback and reduced transparency work in the dev VM
+- [ ] A full working day in the dev VM session without falling back to Plasma
 
 ## Phase 5: Distro platform
 - [ ] All packages build in clean chroots; repo signed
 - [ ] Live ISO boots in UEFI QEMU to the JadroOS desktop (automated screenshot check)
 - [ ] SDDM theme and Plymouth splash shown
+- [ ] Live ISO boots on the laptop from USB; glass frame times measured on its GPU; external monitor scaling and refresh rates; a day of use with issues filed
 
 ## Phase 6: System apps
 - [ ] Files: views, Quick Look, tags, transfer queue with pause/retry/conflict prompt, no silent overwrite (FS-01)

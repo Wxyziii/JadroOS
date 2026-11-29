@@ -1,6 +1,6 @@
 # Agent kickoff prompts
 
-Copy and paste these into each agent after [vm-setup.md](vm-setup.md) is done. After the first ticket, use the short "next ticket" prompt.
+Copy and paste these into each agent after [vm-setup.md](vm-setup.md) is done (by hand or with the [setup-agent prompt](setup-agent-prompt.md)). After the first ticket, use the short "next ticket" prompt.
 
 ## Claude Code: first session
 

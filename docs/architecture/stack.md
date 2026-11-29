@@ -41,4 +41,4 @@ What JadroOS is built with, and from which [roadmap](../planning/roadmap.md) pha
 | Docs | Markdown, Mermaid | 0 | Versioned with the code |
 
 ## Decision gates
-Window list under KWin (T0.5) · Quickshell + KWin version pairing (Phase 1) · glass performance on real GPU (T4.6/T4.9) · reproducible archiso boot (T5.3) · unattended remote consent (T6.7) · provider terms and auth (T7.1) · polkit broker review (T7.4) · NVIDIA HDR/VRR (Phase 8) · signed updates and rollback (T9.2–T9.3). Every dependency is license-checked before distribution.
+Window list under KWin (T0.5) · Quickshell + KWin version pairing (Phase 1) · glass performance on real hardware (T4.6/T5.7) · reproducible archiso boot (T5.3) · unattended remote consent (T6.7) · provider terms and auth (T7.1) · polkit broker review (T7.4) · NVIDIA HDR/VRR (Phase 8) · signed updates and rollback (T9.2–T9.3). Every dependency is license-checked before distribution.
