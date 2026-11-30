@@ -12,7 +12,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | Who | Next ticket(s) | Notes |
 |---|---|---|
 | Owner | T0.2 license | Foundation and dev VM are ready |
-| Codex | T1.6 | Session-specific KWin defaults |
+| Codex | T2.2 | KWin snap layouts and group restore |
 | Claude | T1.2 and T1.3 | Shell skeleton and window-list spike are done |
 
 ## Status
@@ -35,16 +35,16 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T1.1 Wallpaper | Claude | done | PR #9 |
 | T1.2 Menu bar v1 | Claude | in review | PR #17 |
 | T1.3 Dock v1 | Claude | todo | |
-| T1.4 Window decoration | Claude | in review | PR #11 |
-| T1.4 CI integration follow-up | Codex | in review | PR #12 |
-| T1.5 JadroOS session | Codex | in review | PR #10 |
-| T1.6 Session defaults | Codex | todo | |
+| T1.4 Window decoration | Claude | done | PR #11 |
+| T1.4 CI integration follow-up | Codex | done | PRs #12 and #14 |
+| T1.5 JadroOS session | Codex | done | PR #10 |
+| T1.6 Session defaults | Codex | done | PR #16 |
 
 ### Phase 2: Window management
 | Ticket | Owner | Status | PR |
 |---|---|---|---|
 | T2.1 Alt+Tab switcher | Claude | todo | |
-| T2.2 Snap KWin script | Codex | todo | |
+| T2.2 Snap KWin script | Codex | in review | PR #19 |
 | T2.3 Snap layout popup | Claude | todo | |
 | T2.4 Minimize-to-Dock | Claude | todo | |
 | T2.5 Mission Control | Claude | todo | |

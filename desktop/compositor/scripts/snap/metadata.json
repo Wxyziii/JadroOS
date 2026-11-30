@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Id": "org.jadroos.snap",
+        "Name": "JadroOS Snap",
+        "Description": "Keyboard snap layouts and window group restore",
+        "EnabledByDefault": false,
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}
