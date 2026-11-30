@@ -31,6 +31,7 @@ for dep in qdbus6 ffmpeg ffprobe python3 kwriteconfig6 kreadconfig6 systemsettin
 done
 
 work=$(mktemp -d)
+export XDG_STATE_HOME="$work/state"
 launcher=
 clients=()
 cleanup() {
@@ -64,6 +65,9 @@ check() {
 }
 inj() { WAYLAND_DISPLAY="$session/wayland" "$inject" "$@"; }
 ipc() { WAYLAND_DISPLAY="$session/wayland" quickshell ipc --path "$repo/desktop/shell/shell.qml" call "$@"; }
+appearance=light
+[[ ${#flag[@]} == 0 ]] || appearance=dark
+ipc appearance set "$appearance" >/dev/null
 client_env=(env -u WAYLAND_SOCKET XDG_CONFIG_DIRS="$config_dirs" XDG_CONFIG_HOME="$session/config"
     QT_QPA_PLATFORMTHEME=kde QT_QPA_PLATFORM=wayland WAYLAND_DISPLAY="$session/wayland" DBUS_SESSION_BUS_ADDRESS="$bus")
 open_window() { # title color

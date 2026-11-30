@@ -48,7 +48,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T2.3 Snap layout popup | Claude | done | PR #24 |
 | T2.4 Minimize-to-Dock | Claude | done | PRs #31 and #33 |
 | T2.4 Session and CI integration | Codex | done | PR #32 (issue #30) |
-| T2.4 Genie defaults and migration | Codex | in review | |
+| T2.4 Genie defaults and migration | Codex | in review | PR #34 |
 | T2.5 Mission Control | Claude | todo | |
 | T2.6 Workspace defaults + regression checklist | Codex | done | PR #20 |
 

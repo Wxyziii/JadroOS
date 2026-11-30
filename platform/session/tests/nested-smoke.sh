@@ -157,7 +157,11 @@ else
     [[ $(config_value Effect-magiclamp AnimationDuration) == 400 ]]
     for reduced in true false; do
         selected=magiclamp
-        [[ $reduced == false ]] || selected=org.jadroos.minimize
+        other=org.jadroos.minimize
+        if [[ $reduced == true ]]; then
+            selected=org.jadroos.minimize
+            other=magiclamp
+        fi
         appearance reduceMotion "$reduced" >/dev/null
         for ((attempt = 0; attempt < 60; attempt++)); do
             [[ $(appearance compositorReduceMotion) != "$reduced" ]] || break
@@ -165,7 +169,9 @@ else
         done
         [[ $(appearance compositorReduceMotion) == "$reduced" ]]
         [[ $(config_value Effect-org.jadroos.minimize ReduceMotion) == "$reduced" ]]
-        [[ $(config_value Plugins "$selected"Enabled) == true ]]
+        [[ $(config_value Plugins "${selected}Enabled") == true ]]
+        [[ $(config_value Plugins "${other}Enabled") == false ]]
+        [[ $(config_value Plugins squashEnabled) == false ]]
         expect_effect "$selected"
     done
     [[ $(config_value Effect-magiclamp AnimationDuration) == 400 ]]
