@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+fail() {
+    printf 'install-defaults: %s\n' "$*" >&2
+    exit 1
+}
+
+(( $# == 0 )) || fail "Usage: install-defaults"
+(( EUID != 0 )) || fail "Run as the desktop user."
+source_dir="$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")/defaults"
+config_home=${XDG_CONFIG_HOME:-"$HOME/.config"}
+[[ $config_home == /* ]] || fail "XDG_CONFIG_HOME must be an absolute path."
+profile="$config_home/jadroos"
+files=(kwinrc kglobalshortcutsrc)
+
+umask 077
+[[ ! -L $profile ]] || fail "The JadroOS profile cannot be a symlink: $profile"
+mkdir -p -- "$profile" || fail "Cannot create $profile"
+[[ -O $profile && -w $profile && -x $profile ]] || fail "The JadroOS profile must be owned by and writable to the desktop user."
+
+existing_config() {
+    local target=$1
+    [[ ! -L $target ]] || fail "The config cannot be a symlink: $target"
+    if [[ -e $target ]]; then
+        [[ -f $target && -O $target && -r $target ]] || fail "Expected a readable user-owned file: $target"
+        return 0
+    fi
+    return 1
+}
+
+for file in "${files[@]}"; do
+    [[ -f $source_dir/$file && -r $source_dir/$file ]] || fail "Missing default: $source_dir/$file"
+    existing_config "$profile/$file" || true
+done
+
+temp=
+trap 'if [[ -n $temp ]]; then rm -f -- "$temp"; fi' EXIT
+for file in "${files[@]}"; do
+    target="$profile/$file"
+    if existing_config "$target"; then
+        continue
+    fi
+    temp=$(mktemp -- "$profile/.default.XXXXXXXX")
+    cp -- "$source_dir/$file" "$temp"
+    # Publish a complete file without replacing another installer's or the user's file.
+    if ! ln -T -- "$temp" "$target" 2>/dev/null; then
+        existing_config "$target" || fail "Cannot install $target"
+    fi
+    rm -- "$temp"
+    temp=
+done
+
+printf '%s\n' "$profile"

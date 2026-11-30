@@ -1,0 +1,23 @@
+[Desktops]
+Number=1
+Rows=1
+
+[Windows]
+FocusPolicy=ClickToFocus
+Placement=Smart
+
+[TabBox]
+# All windows, including separate windows of the same application.
+ApplicationsMode=0
+SwitchingMode=0
+ShowTabBox=true
+
+[Plugins]
+blurEnabled=false
+wobblywindowsEnabled=false
+
+[org.kde.kdecoration2]
+library=org.jadroos.decoration
+theme=
+BorderSize=None
+BorderSizeAuto=false
