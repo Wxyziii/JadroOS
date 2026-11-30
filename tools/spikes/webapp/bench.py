@@ -190,6 +190,7 @@ def main():
     parser.add_argument("--clip", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--engine", choices=("browser", "app", "qt"), action="append")
     parser.add_argument("--serve-only", action="store_true")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
@@ -210,13 +211,14 @@ def main():
         server.serve_forever()
         return
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    engines = args.engine or ("browser", "app", "qt")
     for i in range(args.repeats):
-        for engine in ("browser", "app", "qt"):
+        for engine in engines:
             for temperature in ("fresh", "reused"):
                 result = trial(server, engine, args.chrome.resolve(), args.output,
                                f"{i}-{temperature}", 1, str(i))
                 print(json.dumps(result), flush=True)
-    for engine in ("browser", "app", "qt"):
+    for engine in engines:
         for i in range(args.repeats):
             result = trial(server, engine, args.chrome.resolve(), args.output,
                            f"multi-{i}", 3, f"multi-{i}")

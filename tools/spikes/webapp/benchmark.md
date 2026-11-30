@@ -53,8 +53,18 @@ See [raw benchmark samples](evidence/benchmark.jsonl) and
 Chrome app mode reduced idle memory relative to the normal Chrome tab in
 this fixture. Three independent Chrome app profiles used about 813 MiB
 median aggregate PSS versus 950 MiB for three browser profiles, but had
-higher observed active CPU. Qt's lower measured PSS and startup marker
-do not make the wrapper a viable substitute. The window's Qt WebEngine
-content failed to paint reliably even while JavaScript and media counters
-advanced. These figures are useful for scoping a follow-up on verified
-rendering hardware, not as a claim that Qt presents frames faster.
+higher observed active CPU. With default GPU settings, Qt WebEngine
+failed to paint reliably even while JavaScript and media counters advanced.
+Treat its startup marker and media counters as engine observations.
+
+A separate nine-trial Qt Quick run used `--engine qt` and
+`QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu` on a fresh scale-1 nested
+compositor with the same fixture and workload. The local page visibly
+painted in this mode. A fresh Qt software profile had 236 MiB median idle
+PSS and reached the JavaScript ready marker in 223 ms. It dropped a median
+18 of 124 frames and its median scroll-frame p95 was 50.1 ms. This run
+isolates a rendering diagnostic on the VM. It does not establish the cause
+of the GPU-path failure, validate vendor sites in software mode, or support
+deploying a software-only runtime. See the
+[software-mode raw samples](evidence/benchmark-qt-software.jsonl) and
+[software-mode medians](evidence/benchmark-qt-software-summary.md).

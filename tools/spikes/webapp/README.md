@@ -17,7 +17,7 @@ owner-provisioned build and measured compatibility.
 |---|---|---|---|
 | KWin SSD / rules | Normal Qt windows got JadroOS traffic lights. An opt-in rule added an SSD frame to the synthetic frameless Wayland client, leaving its application-drawn header underneath. The same experiment did not add a usable second frame to the XWayland fixture. | Rules can target a window class. Existing native app identity, window-management behavior and security models remain in the application. | This is a synthetic Qt client matrix, including native, frameless and forced captures. It does not certify vendor classes, Motif hints, Electron title-bar styles or GTK header-bar behavior. |
 | Chromium standalone / PWA | Chromium `--app` windows reported a frame and resizability. Captures show the KDecoration3 buttons. The Chrome for Testing banner is test-build chrome. Chromium can also install an actual local manifest app. | Seven `--app` launches advertised distinct URI-derived KWin IDs. The [local PWA install](evidence/pwa-observation.txt) produced a Chrome-owned app desktop entry in scratch data. Today's JadroOS Dock showed generic Chrome attribution for the anonymous smoke. Installed PWA pin, relaunch, and task grouping still need a production-browser check. | Browser mode and app mode benchmark the same binary. PWA install/launch/uninstall succeeded via a private debugger pipe restricted to a local fixture. Standalone mode and installed PWAs are distinct cases. |
-| Qt6 WebEngine | Native Qt frame showed all three buttons. Local page callbacks and video playback counters ran. Public-site captures sometimes contain stale content from the preceding browser frame, so those Qt captures establish the frame rather than reliable page rendering. | All seven QML-runner windows shared `org.qt-project.qml`. A real wrapper would need an explicit desktop-file name per app, profile policy and a compatibility lifecycle. | Offscreen and benchmark page events measure the engine. They cannot certify on-screen rendering, presentation latency or account compatibility. |
+| Qt6 WebEngine | Native Qt frame showed all three buttons. Local page callbacks and video playback counters ran. Default GPU settings left the page black in clean Qt Quick and Qt Widgets windows. A Qt Quick run with GPU acceleration disabled painted the local fixture. | All seven QML-runner windows shared `org.qt-project.qml`. A real wrapper would need an explicit desktop-file name per app, profile policy and a compatibility lifecycle. | Offscreen and benchmark page events measure the engine. Software-mode tests covered the local fixture. Vendor site rendering, hardware acceleration and account compatibility remain open. |
 | Tauri / WebKitGTK | The source requests an ordinary decorated window and does not provide remote capabilities. Layout, resize, scaling and actual sandbox behavior remain unverified. | Proposed desktop identity is `org.jadroos.spike.webkit`. | `pkg-config` could not find GTK 3, WebKitGTK 4.1 or JavaScriptCoreGTK 4.1 in this VM. `cargo check --offline` also found no cached Tauri crate. The source is a build-blocked prototype. |
 
 [Wayland native fixture](evidence/default-wayland-native.png) ·
@@ -26,7 +26,9 @@ owner-provisioned build and measured compatibility.
 [Forced XWayland fixture](evidence/forced-xcb-embedded.png) ·
 [Spotify Chromium frame](evidence/spotify-chromium.png) ·
 [YouTube Chromium consent page](evidence/youtube-chromium.png) ·
-[Qt title bar with stale compositor pixels](evidence/youtube-qt.png)
+[Qt title bar with stale compositor pixels](evidence/youtube-qt.png) ·
+[Qt Widgets with a black page](evidence/qt-widgets-blank.png) ·
+[Qt Quick with software rendering](evidence/qt-software-workload.png)
 
 KWin manages a frame around the client surface. It has no reliable way to
 remove controls authored inside that surface. Prefer an app's own title-bar
@@ -139,6 +141,18 @@ tools/spikes/webapp/public-smoke.sh "$session" "$chrome" out/webapp/public
 python3 tools/spikes/webapp/bench.py --chrome "$chrome" --clip out/webapp/clip.webm \
   --output out/webapp/fresh-measure > out/webapp/results.jsonl
 python3 tools/spikes/webapp/summarize.py out/webapp/results.jsonl
+```
+
+For the Qt software-rendering diagnostic, repeat the benchmark with
+`QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu` in that command's environment,
+`--engine qt`, and a new output directory. The flag leaves Chromium's
+sandbox enabled. To compare the Qt Widgets view, start the loopback fixture
+with `--serve-only` and run this in the nested environment.
+
+```sh
+g++ -std=c++20 tools/spikes/webapp/WidgetsProbe.cpp \
+  $(pkg-config --cflags --libs Qt6WebEngineWidgets) -o out/webapp/qt-widgets
+out/webapp/qt-widgets http://127.0.0.1:8765/
 ```
 
 For Chromium PWA testing, run the benchmark script above with `--serve-only`
