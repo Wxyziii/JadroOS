@@ -6,7 +6,6 @@ Window Maximize=Meta+PgUp,Meta+PgUp,Maximize Window
 Window Minimize=Meta+PgDown,Meta+PgDown,Minimize Window
 Window Operations Menu=Alt+F3,Alt+F3,Window Menu
 
-Overview=Meta+W,Meta+W,Toggle Overview
 Switch to Desktop 1=Ctrl+F1,Ctrl+F1,Switch to Desktop 1
 Switch to Desktop 2=Ctrl+F2,Ctrl+F2,Switch to Desktop 2
 Switch to Desktop 3=Ctrl+F3,Ctrl+F3,Switch to Desktop 3

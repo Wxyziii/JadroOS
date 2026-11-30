@@ -60,12 +60,17 @@ owner=$(busctl --user call org.freedesktop.DBus /org/freedesktop/DBus \
 switcher="$root/desktop/compositor/tabbox/org.jadroos.switcher"
 outline="$root/desktop/compositor/outline"
 minimize="$root/desktop/compositor/effects/org.jadroos.minimize"
+mission_control="$root/desktop/compositor/effects/org.jadroos.missioncontrol"
 [[ -r $switcher/metadata.json && -r $switcher/contents/ui/main.qml &&
    -r $switcher/contents/ui/SwitcherView.qml && -r $outline/outline.qml && -r $outline/OutlineView.qml ]] ||
     fail "Install the KWin switcher and outline assets. See platform/session/README.md."
 [[ -r $minimize/metadata.json && -r $minimize/contents/code/main.js &&
    -r $minimize/contents/config/main.xml ]] ||
     fail "Install the KWin Minimize-to-Dock effect. See platform/session/README.md."
+[[ -r $mission_control/metadata.json && -r $mission_control/contents/config/main.xml &&
+   -r $mission_control/contents/ui/main.qml && -r $mission_control/contents/ui/ScreenView.qml &&
+   -r $mission_control/contents/ui/MissionControlView.qml && -r $mission_control/contents/ui/layout.js ]] ||
+    fail "Install the KWin Mission Control effect. See platform/session/README.md."
 
 # KWin and its shell share a profile. Leave the user manager's config path alone.
 XDG_CONFIG_HOME=$("$script_dir/install-defaults")
@@ -98,7 +103,7 @@ trap 'exit 143' TERM
 mkdir -p -- "$session_data/kwin/tabbox" "$session_data/kwin/outline/jadroos" "$session_data/kwin/effects"
 ln -s -- "$switcher" "$session_data/kwin/tabbox/org.jadroos.switcher"
 ln -s -- "$outline/outline.qml" "$outline/OutlineView.qml" "$session_data/kwin/outline/jadroos/"
-ln -s -- "$minimize" "$session_data/kwin/effects/org.jadroos.minimize"
+ln -s -- "$minimize" "$mission_control" "$session_data/kwin/effects/"
 export XDG_DATA_DIRS="$session_data:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 
 QT_PLUGIN_PATH="$plugin_root${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}" kwin_wayland --drm --xwayland --exit-with-session 'jadro-session --desktop' &

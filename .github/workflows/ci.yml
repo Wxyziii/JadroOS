@@ -59,6 +59,10 @@ jobs:
           QML_XHR_ALLOW_FILE_READ: "1"
           QT_QPA_PLATFORM: offscreen
         run: /usr/lib/qt6/bin/qmltestrunner -input desktop/compositor/effects/tests
+      - name: Test Mission Control
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: /usr/lib/qt6/bin/qmltestrunner -import desktop/design-system/qml -input desktop/compositor/effects/missioncontrol-tests
       - name: Test JadroOS profile installation
         run: runuser -u nobody -- bash platform/session/tests/install-defaults.sh
 
