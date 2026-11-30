@@ -2,7 +2,7 @@
 // with stand-ins for KWin's window thumbnails.
 //
 //   QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import desktop/design-system/qml \
-//       -input desktop/compositor/effects/tests/tst_missioncontrol.qml
+//       -input desktop/compositor/effects/missioncontrol-tests
 import QtQuick
 import QtTest
 import JadroOS.DesignSystem

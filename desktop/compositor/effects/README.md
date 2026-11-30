@@ -50,7 +50,7 @@ How the pieces connect:
 | `tests/nested/find-color.py` | Finds a window in a screenshot (by its fill color, or by difference from another screenshot) |
 
 ```sh
-QML_XHR_ALLOW_FILE_READ=1 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import desktop/design-system/qml -input desktop/compositor/effects/tests
+QML_XHR_ALLOW_FILE_READ=1 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input desktop/compositor/effects/tests
 ```
 
 `QML_XHR_ALLOW_FILE_READ` lets the test read `main.js` and `tokens.json` from disk.
@@ -104,6 +104,7 @@ The [production session](../../../platform/session/README.md#minimize-to-dock-an
 | `contents/ui/MissionControlView.qml` | What you see and use. Plain Qt Quick, with KWin's window thumbnails and the wallpaper plugged in as components; unit-tested |
 | `contents/ui/layout.js` | Window layout and arrow-key neighbors; unit-tested |
 | `contents/config/main.xml` | Its setting (`ReduceMotion`) |
+| `../missioncontrol-tests/` | Unit tests for the layout and the view |
 
 `main.qml` and `ScreenView.qml` use `org.kde.kwin`, which only exists inside KWin, so qmllint can't check them; the nested test exercises them.
 
@@ -112,9 +113,11 @@ Two choices that differ from KWin's own effects:
 - **Not interactive:** the Dock is shown but doesn't take clicks yet; a click there closes Mission Control.
 
 ```sh
-QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import desktop/design-system/qml -input desktop/compositor/effects/tests
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import desktop/design-system/qml -input desktop/compositor/effects/missioncontrol-tests
 desktop/compositor/effects/tests/nested/missioncontrol-test.sh [--dark] [output-dir]
 ```
+
+The unit tests have their own folder because they need the design-system import path. CI's step for `effects/tests` runs without it; the CI step for this folder is requested in #35.
 
 The nested test opens Mission Control with the real `Ctrl+Up` and finds three colored test windows in screenshots. It checks:
 - **Layout:** the windows are apart, below the spaces bar and above the Dock, and they travel there from where they were.

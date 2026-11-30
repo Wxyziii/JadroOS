@@ -8,6 +8,9 @@
 // At startup the shell only switches over D-Bus: KWin saves kwinrc while it starts, and writes
 // made at the same moment were lost (seen in the nested session). The session defaults hold
 // the normal case; the shell switches again on every start.
+// Mission Control cross-fades instead of moving windows with Reduce motion: its setting is
+// written and the effect reloaded every time, whether or not the shell manages the minimize
+// effect.
 // kwriteconfig6 (KConfig, which KWin needs) and dbus-send (D-Bus) are session dependencies.
 import QtQuick
 import Quickshell
@@ -27,7 +30,8 @@ Item {
     readonly property string genie: "magiclamp"
     readonly property string jadro: "org.jadroos.minimize"
     readonly property string missionControl: "org.jadroos.missioncontrol"
-    // The production launcher leaves explicit KWin minimize selections under user control.
+    // The production launcher leaves explicit KWin selections under the user's control.
+    // The development launcher uses its own managed defaults.
     readonly property bool manageMinimize: Quickshell.env("JADRO_MANAGE_MINIMIZE_EFFECT") !== "false"
 
     property bool ready: false
@@ -68,27 +72,29 @@ Item {
         }
         applying = true
         const on = reduceMotion
-        const use = on ? jadro : genie
-        const other = on ? genie : jadro
         pendingValue = wanted()
-        pendingEffect = manageMinimize ? use : ""
-        let list = [
-            writeConfig("Effect-org.jadroos.missioncontrol", "ReduceMotion", on),
-            effectsCall("reconfigureEffect", missionControl)
-        ]
+        // Mission Control (T2.5): its setting, then a reload so it reads it.
+        let list = [writeConfig("Effect-org.jadroos.missioncontrol", "ReduceMotion", on)]
+        let calls = [effectsCall("reconfigureEffect", missionControl)]
         if (manageMinimize) {
-            // The minimize effect reads its setting when it loads.
+            const use = on ? jadro : genie
+            const other = on ? genie : jadro
+            pendingEffect = use
+            // The effect reads ReduceMotion when it loads, so that one is written first.
             list.push(writeConfig("Effect-org.jadroos.minimize", "ReduceMotion", on))
             if (writeFiles) {
-                list.push(writeConfig("Plugins", other + "Enabled", false),
-                          writeConfig("Plugins", use + "Enabled", true))
+                list.push(writeConfig("Plugins", other + "Enabled", false))
+                list.push(writeConfig("Plugins", use + "Enabled", true))
             }
-            list.push(effectsCall("unloadEffect", "squash"),
-                      effectsCall("unloadEffect", other),
-                      effectsCall("unloadEffect", use),
-                      effectsCall("loadEffect", use))
+            calls = [
+                effectsCall("unloadEffect", "squash"),
+                effectsCall("unloadEffect", other),
+                // Unloading and loading again makes KWin read the effect's config afresh.
+                effectsCall("unloadEffect", use),
+                effectsCall("loadEffect", use)
+            ].concat(calls)
         }
-        steps = list
+        steps = list.concat(calls)
         next()
     }
     function next() {
