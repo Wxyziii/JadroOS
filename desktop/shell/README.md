@@ -4,6 +4,33 @@ The JadroOS desktop shell, written in QML and run by **Quickshell** on KWin ([AD
 
 Run it during development with `tools/dev-nested.sh` (KWin in a window) and check it with `tools/screenshot-nested.sh`.
 
+## Running it
+
+```sh
+tools/dev-nested.sh                              # light appearance
+JADRO_APPEARANCE=dark tools/dev-nested.sh        # dark (temporary switch until settings exist)
+tools/screenshot-nested.sh <session-dir> out/shell.png   # the launcher prints the session dir
+```
+
+The shell imports the design tokens as `JadroOS.DesignSystem`, so `desktop/design-system/qml` must be on `QML_IMPORT_PATH`. `tools/dev-nested.sh` sets it; the JadroOS session script (T1.5) must set it too. Quickshell's own directory imports don't see the module's `singleton` declaration.
+
+Tests and lint (from the repo root):
+
+```sh
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import desktop/design-system/qml -input desktop/shell/tests
+/usr/lib/qt6/bin/qmllint -I desktop/design-system/qml -I desktop/shell desktop/shell/*.qml desktop/shell/tests/*.qml
+```
+
+## Layout
+
+| File | What it is |
+|---|---|
+| `shell.qml` | Entry point: one `TopBar` and one `BottomBar` per screen |
+| `TopBar.qml` | Layer-shell window along the top edge (namespace `jadro-topbar`), reserves its height |
+| `BottomBar.qml` | Layer-shell window at the bottom (namespace `jadro-bottombar`), reserves its height; only the visible panel takes input |
+| `TopBarSurface.qml`, `BottomBarSurface.qml` | What the bars draw. Plain Qt Quick (no Quickshell types) so Qt Quick Test can load them |
+| `tests/` | Qt Quick tests for the surfaces |
+
 ## Planned contents and when
 | Part | Ticket | Phase |
 |---|---|---|
