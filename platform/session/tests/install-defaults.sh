@@ -135,7 +135,7 @@ XDG_CONFIG_HOME="$scratch/scale" "$installer" >/dev/null
 legacy_overview="$scratch/legacy-overview/jadroos"
 mkdir -p -- "$legacy_overview"
 printf '[JadroOS]\nManageMinimizeEffect=true\n' > "$legacy_overview/kwinrc"
-printf '[kwin]\nOverview=Meta+W,Meta+W,Toggle Overview\n' > "$legacy_overview/kglobalshortcutsrc"
+printf '[kwin]\nOverview=Meta+W,Meta+W,Übersicht umschalten\n' > "$legacy_overview/kglobalshortcutsrc"
 original=$(sha256sum -- "$legacy_overview/"{kwinrc,kglobalshortcutsrc})
 must_fail 'Cannot set [Plugins] org.jadroos.missioncontrolEnabled' env PATH="$scratch/bin:$PATH" \
     JADRO_TEST_FAIL_PLUGIN=org.jadroos.missioncontrolEnabled \
