@@ -32,7 +32,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 ### Phase 1: Desktop core
 | Ticket | Owner | Status | PR |
 |---|---|---|---|
-| T1.1 Wallpaper | Claude | in review | |
+| T1.1 Wallpaper | Claude | in review | PR #9 |
 | T1.2 Menu bar v1 | Claude | todo | |
 | T1.3 Dock v1 | Claude | todo | |
 | T1.4 Window decoration | Claude | todo | |
