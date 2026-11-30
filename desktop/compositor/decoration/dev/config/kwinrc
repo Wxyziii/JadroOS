@@ -14,3 +14,7 @@ SwitchingMode=0
 ShowTabBox=true
 # Don't pull the selected window in front of the switcher and dim the rest (not the reference behavior).
 HighlightWindows=false
+
+# JadroOS Snap script (T2.2), loaded from the repo by run-nested.sh.
+[Plugins]
+org.jadroos.snapEnabled=true
