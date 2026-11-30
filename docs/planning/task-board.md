@@ -23,7 +23,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T0.1 Merge foundation | Owner | in review | PR #1 |
 | T0.2 License | Owner | todo | |
 | T0.3 Dev VM + agents | Owner | todo | |
-| T0.4 `dev-nested.sh` + screenshot script | Codex | todo | |
+| T0.4 `dev-nested.sh` + screenshot script | Codex | in review | PR #3 |
 | T0.5 Spike: window list under KWin | Codex | todo | |
 | T0.6 CI | Codex | todo | |
 | T0.7 Design tokens | Claude | todo | |
