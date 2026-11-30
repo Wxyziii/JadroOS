@@ -21,6 +21,20 @@ for dependency in kwin_wayland quickshell dbus-daemon; do
 done
 config=$(realpath -- "$config")
 
+width=${JADRO_NESTED_WIDTH:-1024}
+height=${JADRO_NESTED_HEIGHT:-768}
+scale=${JADRO_NESTED_SCALE:-1}
+[[ $width =~ ^[1-9][0-9]{0,3}$ && $height =~ ^[1-9][0-9]{0,3}$ ]] ||
+    fail "Width and height must be positive integers up to 9999."
+[[ $scale =~ ^[1-4]([.][0-9]{1,2})?$ ]] ||
+    fail "Scale must be at least 1 and below 5, with at most two decimal places."
+backend=(--wayland-display "$WAYLAND_DISPLAY")
+if [[ ! $scale =~ ^1([.]0+)?$ ]]; then
+    command -v kscreen-doctor >/dev/null || fail "Install libkscreen for an explicitly scaled virtual output."
+    command -v python3 >/dev/null || fail "Missing python3."
+    backend=(--virtual)
+fi
+
 session_dir=$(mktemp -d -- "$XDG_RUNTIME_DIR/jadro.XXXXXXXX")
 kwin_pid=
 shell_pid=
@@ -66,8 +80,8 @@ done
 export DBUS_SESSION_BUS_ADDRESS
 
 # KWin selects windowed mode when given the parent Wayland display.
-kwin_wayland --wayland-display "$WAYLAND_DISPLAY" --socket "$socket" \
-    --width 1024 --height 768 --no-lockscreen --no-global-shortcuts --no-kactivities &
+kwin_wayland "${backend[@]}" --socket "$socket" \
+    --width "$width" --height "$height" --scale "$scale" --no-lockscreen --no-global-shortcuts --no-kactivities &
 kwin_pid=$!
 for ((attempt = 0; attempt < 100; attempt++)); do
     [[ ! -S $socket ]] || break
@@ -75,6 +89,30 @@ for ((attempt = 0; attempt < 100; attempt++)); do
     sleep 0.1
 done
 [[ -S $socket ]] || fail "Timed out waiting for the nested Wayland socket."
+
+if [[ ${backend[0]} == --virtual ]]; then
+    # The windowed backend follows the host output's scale. The virtual backend
+    # allows KScreen to apply the requested scale to the nested output itself.
+    configured=false
+    for ((attempt = 0; attempt < 50; attempt++)); do
+        if WAYLAND_DISPLAY="$socket" kscreen-doctor "output.Virtual-0.scale.$scale" >/dev/null 2>&1 &&
+            WAYLAND_DISPLAY="$socket" kscreen-doctor -j 2>/dev/null |
+                python3 -c 'import json, sys
+try:
+    outputs = json.load(sys.stdin)["outputs"]
+except (ValueError, KeyError):
+    sys.exit(1)
+scale = float(sys.argv[1])
+sys.exit(not any(o["name"] == "Virtual-0" and abs(o["scale"] - scale) < 0.01 for o in outputs))' "$scale"; then
+            configured=true
+            break
+        fi
+        kill -0 "$kwin_pid" 2>/dev/null || break
+        sleep 0.1
+    done
+    [[ $configured == true ]] || fail "KWin did not apply $scale× scale to the virtual output."
+    printf 'Virtual output: %s×%s logical pixels at %s× scale\n' "$width" "$height" "$scale"
+fi
 
 WAYLAND_DISPLAY="$socket" quickshell --path "$config" &
 shell_pid=$!
