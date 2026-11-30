@@ -1,0 +1,10 @@
+[kwin]
+Walk Through Windows=Alt+Tab,Alt+Tab,Walk Through Windows
+Walk Through Windows (Reverse)=Alt+Shift+Tab,Alt+Shift+Tab,Walk Through Windows (Reverse)
+Window Close=Alt+F4,Alt+F4,Close Window
+Window Maximize=Meta+PgUp,Meta+PgUp,Maximize Window
+Window Minimize=Meta+PgDown,Meta+PgDown,Minimize Window
+Window Operations Menu=Alt+F3,Alt+F3,Window Menu
+
+[services][org.kde.krunner.desktop]
+_launch=Alt+F2

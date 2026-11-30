@@ -12,8 +12,8 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | Who | Next ticket(s) | Notes |
 |---|---|---|
 | Owner | T0.2 license | Foundation and dev VM are ready |
-| Codex | T0.5 (spike) | T0.5 decides how the shell talks to KWin. Claude's Phase 1 dock/menu bar depend on it |
-| Claude | T0.8 | T0.7 and T0.4 are done |
+| Codex | T1.6 | Session-specific KWin defaults |
+| Claude | T1.2 and T1.3 | Shell skeleton and window-list spike are done |
 
 ## Status
 
@@ -24,7 +24,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T0.2 License | Owner | todo | |
 | T0.3 Dev VM + agents | Owner | done | PR #2 |
 | T0.4 `dev-nested.sh` + screenshot script | Codex | done | PR #3 |
-| T0.5 Spike: window list under KWin | Codex | in review | PR #8 |
+| T0.5 Spike: window list under KWin | Codex | done | PR #8 |
 | T0.6 CI | Codex | done | PR #5 |
 | T0.7 Design tokens | Claude | done | PR #4 |
 | T0.8 Shell skeleton | Claude | done | PR #6 |

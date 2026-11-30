@@ -6,7 +6,12 @@ repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
     { printf 'Run from the dev VM Wayland desktop.\n' >&2; exit 1; }
 scratch=$(mktemp -d -- "$XDG_RUNTIME_DIR/jadro-test.XXXXXXXX")
 launcher=
+client=
 cleanup() {
+    if [[ -n $client ]]; then
+        kill "$client" 2>/dev/null || true
+        wait "$client" 2>/dev/null || true
+    fi
     if [[ -n $launcher ]]; then
         kill -TERM "$launcher" 2>/dev/null || true
         wait "$launcher" 2>/dev/null || true
@@ -17,16 +22,23 @@ trap cleanup EXIT
 
 mkdir -- "$scratch/bin" "$scratch/config" "$scratch/state"
 export JADRO_TEST_DIR="$scratch" JADRO_TEST_PARENT_DISPLAY="$WAYLAND_DISPLAY"
-export XDG_CONFIG_HOME="$scratch/config" XDG_STATE_HOME="$scratch/state"
+export XDG_CONFIG_HOME="$scratch/config" XDG_STATE_HOME="$scratch/state" XDG_DATA_HOME="$scratch/data"
+printf 'Plasma profile sentinel\n' > "$XDG_CONFIG_HOME/kwinrc"
+printf 'Plasma shortcut sentinel\n' > "$XDG_CONFIG_HOME/kglobalshortcutsrc"
+stock_hashes=$(sha256sum -- "$XDG_CONFIG_HOME/"{kwinrc,kglobalshortcutsrc})
+if [[ -n ${JADRO_DECORATION_BUILD:-} ]]; then
+    cmake --install "$JADRO_DECORATION_BUILD" --prefix "$XDG_DATA_HOME/jadroos"
+fi
 
 cat > "$scratch/bin/kwin_wayland" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
 [[ $1 == --drm ]]
 shift
+[[ $XDG_CONFIG_HOME == "$JADRO_TEST_DIR/config/jadroos" ]]
 printf '%s\n' "$DBUS_SESSION_BUS_ADDRESS" > "$JADRO_TEST_DIR/bus"
 exec /usr/bin/kwin_wayland --wayland-display "$JADRO_TEST_PARENT_DISPLAY" \
-    --socket "$JADRO_TEST_DIR/wayland" --no-lockscreen --no-global-shortcuts "$@"
+    --socket "$JADRO_TEST_DIR/wayland" --no-lockscreen "$@"
 SH
 # Record user-manager calls without touching any service on the host desktop.
 cat > "$scratch/bin/systemctl" <<'SH'
@@ -75,8 +87,63 @@ name_owner() {
 }
 [[ $(name_owner org.freedesktop.impl.portal.desktop.kde) == 'b true' ]]
 [[ $(name_owner org.kde.plasmashell) == 'b false' ]]
+profile="$XDG_CONFIG_HOME/jadroos"
+[[ -f $profile/kwinrc && -f $profile/kglobalshortcutsrc ]]
+export DBUS_SESSION_BUS_ADDRESS="$bus" WAYLAND_DISPLAY="$scratch/wayland"
+support=$(qdbus6 org.kde.KWin /KWin org.kde.KWin.supportInformation)
+printf '%s\n' "$support" | rg -i '^Plugin:|focusPolicy:|placement:|Compositing is'
+[[ $support == *"focusPolicy: ClickToFocus"* && $support == *"placement: 4"* ]]
+[[ $support == *"Compositing is active"* ]]
+if [[ -n ${JADRO_DECORATION_BUILD:-} ]]; then
+    XDG_CONFIG_HOME="$profile" QT_QPA_PLATFORM=wayland QT_QPA_PLATFORMTHEME=kde \
+        /usr/lib/qt6/bin/qml --software "$repo/desktop/compositor/decoration/dev/TestWindow.qml" \
+        -- 'JadroOS session defaults' 490x290 > "$scratch/window.log" 2>&1 &
+    client=$!
+    [[ $support == *"Plugin: org.jadroos.decoration"* ]]
+    busctl --address="$bus" --json=short call org.kde.kglobalaccel /component/org_kde_krunner_desktop \
+        org.kde.kglobalaccel.Component allShortcutInfos > "$scratch/krunner.json"
+    busctl --address="$bus" --json=short call org.kde.kglobalaccel /component/kwin \
+        org.kde.kglobalaccel.Component allShortcutInfos > "$scratch/shortcuts.json"
+    python3 - "$scratch/shortcuts.json" "$scratch/krunner.json" <<'PYSHORTCUTS'
+import json
+import sys
+
+with open(sys.argv[1]) as stream:
+    data = json.load(stream)
+bindings = {row[0]: row[6] for row in data["data"][0]}
+# Qt::KeyboardModifier and Qt::Key values from KGlobalAccel's D-Bus response.
+shift, alt, meta = 0x02000000, 0x08000000, 0x10000000
+tab, f3, f4, page_up, page_down = 0x01000001, 0x01000032, 0x01000033, 0x01000016, 0x01000017
+expected = {
+    "Walk Through Windows": alt | tab,
+    "Walk Through Windows (Reverse)": alt | shift | tab,
+    "Window Close": alt | f4,
+    "Window Maximize": meta | page_up,
+    "Window Minimize": meta | page_down,
+    "Window Operations Menu": alt | f3,
+}
+for action, key in expected.items():
+    assert bindings.get(action) == [key], (action, bindings.get(action))
+assert all((alt | 0x20) not in keys for keys in bindings.values())
+with open(sys.argv[2]) as stream:
+    runner = {row[0]: row[6] for row in json.load(stream)["data"][0]}
+assert runner["_launch"] == [alt | 0x01000031], runner
+print("KWin registered all six expected shortcuts. KRunner retains Alt+F2 and releases Alt+Space.")
+PYSHORTCUTS
+    sleep 0.5
+    [[ $(quickshell --path "$repo/desktop/shell/shell.qml" ipc call appearance set light) == 'light (light)' ]]
+else
+    [[ $support == *"Plugin: org.kde.breeze"* ]]
+fi
 if [[ -n ${1:-} ]]; then
     "$repo/tools/screenshot-nested.sh" "$scratch" "$1"
+fi
+if [[ -n ${2:-} ]]; then
+    [[ -n ${JADRO_DECORATION_BUILD:-} ]]
+    [[ $(quickshell --path "$repo/desktop/shell/shell.qml" ipc call appearance set dark) == 'dark (dark)' ]]
+    sleep 0.5
+    "$repo/tools/screenshot-nested.sh" "$scratch" "$2"
+    rg -l '"mode"\s*:\s*"dark"' "$XDG_STATE_HOME"
 fi
 WAYLAND_DISPLAY="$scratch/wayland" quickshell kill --path "$repo/desktop/shell/shell.qml"
 wait "$launcher"
@@ -84,4 +151,5 @@ launcher=
 rg -Fxq -- "--user stop $units" "$scratch/services"
 rg -q -- '^--user unset-environment ' "$scratch/services"
 [[ ! -S $scratch/wayland ]]
+[[ $(sha256sum -- "$XDG_CONFIG_HOME/"{kwinrc,kglobalshortcutsrc}) == "$stock_hashes" ]]
 printf 'Session guard, KWin/XWayland environment, Quickshell load, portal settings, and logout passed.\n'

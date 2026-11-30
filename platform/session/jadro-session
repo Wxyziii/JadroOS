@@ -53,6 +53,12 @@ owner=$(busctl --user call org.freedesktop.DBus /org/freedesktop/DBus \
     fail "Cannot query the user D-Bus session."
 [[ $owner == 'b false' ]] || fail "KWin is already running on this user's D-Bus session."
 
+# The per-user KWin and shortcut files belong to the JadroOS session profile.
+# Leave the user manager's config path alone so other sessions retain theirs.
+XDG_CONFIG_HOME=$("$script_dir/install-defaults")
+export XDG_CONFIG_HOME
+plugin_root="${XDG_DATA_HOME:-$HOME/.local/share}/jadroos/lib/qt6/plugins"
+
 # KDE is the second desktop identifier so portal discovery can use kde-portals.conf.
 export XDG_CURRENT_DESKTOP=JadroOS:KDE XDG_SESSION_DESKTOP=JadroOS XDG_SESSION_TYPE=wayland
 export PATH="$script_dir:$PATH" JADRO_SESSION_STARTING=1
@@ -72,6 +78,6 @@ trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-kwin_wayland --drm --xwayland --exit-with-session 'jadro-session --desktop' &
+QT_PLUGIN_PATH="$plugin_root${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}" kwin_wayland --drm --xwayland --exit-with-session 'jadro-session --desktop' &
 kwin_pid=$!
 wait "$kwin_pid"
