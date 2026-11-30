@@ -67,7 +67,7 @@ It exits 1 on any failure. It needs a Wayland desktop session (like `dev-nested.
 | `src/plugin.cpp`, `metadata.json` | Plugin factory and metadata |
 | `tests/test_style.cpp` | Qt Test unit tests |
 | `dev/` | Nested-session wrapper, dev `kwinrc`, dev color scheme writer, test windows (Qt and GTK CSD), interaction test |
-| `dev/fake-input/` | `jadro-fake-input`: dev-only pointer driver for the nested session (KWin fake input) |
+| `dev/fake-input/` | `jadro-fake-input`: dev-only pointer and keyboard driver for the nested session (KWin fake input). It refuses any `WAYLAND_DISPLAY` other than a nested session's `<session-dir>/wayland`, so it can't inject into the real desktop |
 
 ## Not yet
 

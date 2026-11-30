@@ -4,8 +4,12 @@
 //   WAYLAND_DISPLAY=<session>/wayland jadro-fake-input move 300 220 sleep 300 click
 //
 // Commands: move X Y (absolute, logical px) | click [left|right|middle] | press | release
-//           | sleep MS
+//           | key NAME (escape enter space tab up down left right, or an evdev code) | sleep MS
 // Exits 1 if the compositor doesn't offer fake input to this client.
+//
+// Safety: it only talks to a nested JadroOS session. WAYLAND_DISPLAY must be the socket that
+// tools/dev-nested.sh creates ($XDG_RUNTIME_DIR/jadro.XXXXXXXX/wayland); anything else (such as
+// the real desktop) is refused, so a mistake can't inject input into the user's session.
 #include "fake-input-client-protocol.h"
 
 #include <stdio.h>
@@ -56,6 +60,23 @@ static uint32_t button_code(const char *name)
     return BTN_LEFT;
 }
 
+// Linux evdev key codes (input-event-codes.h).
+static long key_code(const char *name)
+{
+    static const struct {
+        const char *name;
+        long code;
+    } keys[] = {{"escape", 1}, {"enter", 28}, {"space", 57}, {"tab", 15}, {"up", 103}, {"left", 105}, {"right", 106}, {"down", 108}};
+    for (size_t i = 0; i < sizeof keys / sizeof keys[0]; ++i) {
+        if (!strcmp(name, keys[i].name)) {
+            return keys[i].code;
+        }
+    }
+    char *end = NULL;
+    const long code = strtol(name, &end, 10);
+    return (end && *end == '\0' && code > 0) ? code : -1;
+}
+
 static int is_button_name(const char *s)
 {
     return s && (!strcmp(s, "left") || !strcmp(s, "right") || !strcmp(s, "middle"));
@@ -64,8 +85,14 @@ static int is_button_name(const char *s)
 int main(int argc, char **argv)
 {
     if (argc < 2 || !strcmp(argv[1], "-h") || !strcmp(argv[1], "--help")) {
-        fprintf(stderr, "usage: %s move X Y | click [left|right|middle] | press | release | sleep MS ...\n", argv[0]);
+        fprintf(stderr, "usage: %s move X Y | click [left|right|middle] | press | release | key NAME | sleep MS ...\n", argv[0]);
         return argc < 2 ? 2 : 0;
+    }
+    const char *target = getenv("WAYLAND_DISPLAY");
+    if (!target || target[0] != '/' || !strstr(target, "/jadro.") || strcmp(target + strlen(target) - 8, "/wayland") != 0) {
+        fprintf(stderr, "jadro-fake-input: refusing WAYLAND_DISPLAY=%s; set it to a nested session's "
+                        "<session-dir>/wayland (from tools/dev-nested.sh)\n", target ? target : "(unset)");
+        return 2;
     }
     struct wl_display *display = wl_display_connect(NULL);
     if (!display) {
@@ -103,6 +130,16 @@ int main(int argc, char **argv)
             org_kde_kwin_fake_input_button(fake, BTN_LEFT, WL_POINTER_BUTTON_STATE_PRESSED);
         } else if (!strcmp(cmd, "release")) {
             org_kde_kwin_fake_input_button(fake, BTN_LEFT, WL_POINTER_BUTTON_STATE_RELEASED);
+        } else if (!strcmp(cmd, "key") && i + 1 < argc) {
+            const long code = key_code(argv[++i]);
+            if (code < 0 || fake_version < 4) {
+                fprintf(stderr, "jadro-fake-input: bad key '%s' (or fake input < v4)\n", argv[i]);
+                return 2;
+            }
+            org_kde_kwin_fake_input_keyboard_key(fake, (uint32_t)code, WL_KEYBOARD_KEY_STATE_PRESSED);
+            wl_display_roundtrip(display);
+            sleep_ms(30);
+            org_kde_kwin_fake_input_keyboard_key(fake, (uint32_t)code, WL_KEYBOARD_KEY_STATE_RELEASED);
         } else if (!strcmp(cmd, "sleep") && i + 1 < argc) {
             wl_display_roundtrip(display);
             sleep_ms(atol(argv[++i]));
