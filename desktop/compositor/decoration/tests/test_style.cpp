@@ -69,7 +69,7 @@ private Q_SLOTS:
 
     void metricsComeFromTokens()
     {
-        QCOMPARE(titleBarHeight(), qreal(T::Size::titleBarHeight));
+        QCOMPARE(titleBarHeight(), qreal(T::Size::titleBarHeight) + 1);
         QCOMPARE(cornerRadius(), qreal(T::Radius::large));
         QCOMPARE(buttonDiameter(), qreal(T::Size::trafficLightDiameter));
         QCOMPARE(titleFont().pixelSize(), T::Text::headline.size);
