@@ -13,7 +13,6 @@ config_home=${XDG_CONFIG_HOME:-"$HOME/.config"}
 [[ $config_home == /* ]] || fail "XDG_CONFIG_HOME must be an absolute path."
 profile="$config_home/jadroos"
 files=(kwinrc kglobalshortcutsrc)
-minimize_key=org.jadroos.minimizeEnabled
 
 for dependency in flock kreadconfig6 kwriteconfig6; do
     command -v "$dependency" >/dev/null || fail "Missing $dependency. See platform/session/README.md."
@@ -60,30 +59,42 @@ for file in "${files[@]}"; do
     temp=
 done
 
-plugin_setting() {
-    local file=$1 key=$2
-    shift 2
-    kreadconfig6 --file "$file" --group Plugins --key "$key" "$@"
+read_setting() {
+    kreadconfig6 --file "$1" --group "$2" --key "$3" --default unset
 }
 
-# An explicit Minimize-to-Dock choice or another enabled minimize effect wins.
-# Older default profiles have none of these entries. Stage the update so a
-# failed KConfig write never publishes an incomplete selection.
+stage_default() {
+    local group=$1 key=$2 value
+    value=$(read_setting "$source_dir/kwinrc" "$group" "$key")
+    [[ $value != unset ]] || fail "Missing [$group] $key in the defaults"
+    kwriteconfig6 --file "$temp" --group "$group" --key "$key" "$value" ||
+        fail "Cannot set [$group] $key in $kwinrc"
+    [[ $(read_setting "$temp" "$group" "$key") == "$value" ]] ||
+        fail "Cannot set [$group] $key in $kwinrc"
+}
+
 kwinrc="$profile/kwinrc"
-# kreadconfig6 --type bool reports true via its exit status.
-if [[ $(plugin_setting "$kwinrc" "$minimize_key" --default unset) == unset ]] &&
-    ! plugin_setting "$kwinrc" squashEnabled --type bool &&
-    ! plugin_setting "$kwinrc" magiclampEnabled --type bool; then
-    temp=$(mktemp -- "$profile/.default.XXXXXXXX")
-    cp --preserve=mode -- "$kwinrc" "$temp"
-    for key in squashEnabled magiclampEnabled "$minimize_key"; do
-        value=$(plugin_setting "$source_dir/kwinrc" "$key")
-        kwriteconfig6 --file "$temp" --group Plugins --key "$key" --type bool "$value" ||
-            fail "Cannot set [Plugins] $key in $kwinrc"
-        [[ $(plugin_setting "$temp" "$key") == "$value" ]] || fail "Cannot set [Plugins] $key in $kwinrc"
-    done
-    mv -T -- "$temp" "$kwinrc"
-    temp=
+managed=$(read_setting "$kwinrc" JadroOS ManageMinimizeEffect)
+if [[ $managed == unset ]]; then
+    lamp=$(read_setting "$kwinrc" Plugins magiclampEnabled)
+    squash=$(read_setting "$kwinrc" Plugins squashEnabled)
+    jadro=$(read_setting "$kwinrc" Plugins org.jadroos.minimizeEnabled)
+    duration=$(read_setting "$kwinrc" Effect-magiclamp AnimationDuration)
+    # PR #32 wrote this exact Scale preset without a management marker.
+    # Leave partial selections, custom duration and all opted-out profiles alone.
+    if [[ $duration == unset ]] &&
+        { [[ $lamp == unset && $squash == unset && $jadro == unset ]] ||
+          [[ $lamp == false && $squash == false && $jadro == true ]]; }; then
+        temp=$(mktemp -- "$profile/.default.XXXXXXXX")
+        cp --preserve=mode -- "$kwinrc" "$temp"
+        stage_default Plugins squashEnabled
+        stage_default Plugins magiclampEnabled
+        stage_default Plugins org.jadroos.minimizeEnabled
+        stage_default Effect-magiclamp AnimationDuration
+        stage_default JadroOS ManageMinimizeEffect
+        mv -T -- "$temp" "$kwinrc"
+        temp=
+    fi
 fi
 
 printf '%s\n' "$profile"
