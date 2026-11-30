@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Category": "Appearance",
+        "Description": "Windows shrink into their Dock icon when minimized and grow back out of it when restored",
+        "EnabledByDefault": false,
+        "Id": "org.jadroos.minimize",
+        "Name": "JadroOS Minimize to Dock"
+    },
+    "X-KDE-Ordering": 60,
+    "X-KWin-Exclusive-Category": "minimize",
+    "X-Plasma-API": "javascript"
+}

@@ -64,8 +64,33 @@ PanelWindow { // qmllint disable uncreatable-type
         height: expanded ? dock.height : dock.panelHeight
     }
 
+    // Icon rectangles for KWin's minimize animation (T2.4): republished when icons move or
+    // windows come and go, at most every `interval` ms while icons keep moving (magnifying).
+    Timer {
+        id: publishTimer
+        interval: 100
+        onTriggered: bar.publishIconGeometry()
+    }
+    function schedulePublish() {
+        if (!publishTimer.running)
+            publishTimer.start()
+    }
+    function publishIconGeometry() {
+        for (let i = 0; i < dock.items.length; i++)
+            bar.dockData.publishIconGeometry(i, dock.iconAt(i))
+    }
+    Connections {
+        target: bar.dockData
+        function onWindowsChanged() {
+            bar.schedulePublish()
+        }
+    }
+    onWidthChanged: schedulePublish()
+    onHeightChanged: schedulePublish()
+
     DockSurface {
         id: dock
+        onIconsMoved: bar.schedulePublish()
         anchors {
             horizontalCenter: parent.horizontalCenter
             bottom: parent.bottom

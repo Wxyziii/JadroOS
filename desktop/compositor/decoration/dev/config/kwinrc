@@ -18,3 +18,7 @@ HighlightWindows=false
 # JadroOS Snap script (T2.2), loaded from the repo by run-nested.sh.
 [Plugins]
 org.jadroos.snapEnabled=true
+# Minimize to Dock (T2.4) instead of KWin's own minimize effects (same exclusive category).
+org.jadroos.minimizeEnabled=true
+squashEnabled=false
+magiclampEnabled=false

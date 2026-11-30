@@ -21,7 +21,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | Ticket | Owner | Status | PR |
 |---|---|---|---|
 | T0.1 Merge foundation | Owner | done | PR #1 |
-| T0.2 License | Owner | todo | |
+| T0.2 License | Owner | in review | PR #27 |
 | T0.3 Dev VM + agents | Owner | done | PR #2 |
 | T0.4 `dev-nested.sh` + screenshot script | Codex | done | PR #3 |
 | T0.5 Spike: window list under KWin | Codex | done | PR #8 |
@@ -45,8 +45,8 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 |---|---|---|---|
 | T2.1 Alt+Tab switcher | Claude | done | PR #23 |
 | T2.2 Snap KWin script | Codex | done | PR #19 |
-| T2.3 Snap layout popup | Claude | in review | PR #24 |
-| T2.4 Minimize-to-Dock | Claude | todo | |
+| T2.3 Snap layout popup | Claude | done | PR #24 |
+| T2.4 Minimize-to-Dock | Claude | in review | PR #31 |
 | T2.5 Mission Control | Claude | todo | |
 | T2.6 Workspace defaults + regression checklist | Codex | in review | PR #20 |
 

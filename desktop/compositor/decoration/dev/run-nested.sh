@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run the nested KWin session (tools/dev-nested.sh) with the JadroOS decoration loaded
-# from the build tree and the window switcher theme from the repo. Nothing is installed
-# and the host session is not changed.
+# from the build tree and the window switcher, snapping and minimize pieces from the repo.
+# Nothing is installed and the host session is not changed.
 #
 #   cmake -S desktop/compositor/decoration -B build/decoration -G Ninja && cmake --build build/decoration
 #   desktop/compositor/decoration/dev/run-nested.sh [--dark] [quickshell-config.qml]
@@ -46,6 +46,9 @@ ln -s -- "$repo/desktop/compositor/tabbox/org.jadroos.switcher" "$config_dir/dat
 # The JadroOS Snap script (T2.2), whose layouts the green button's popup uses (T2.3).
 mkdir -p -- "$config_dir/data/kwin/scripts"
 ln -s -- "$repo/desktop/compositor/scripts/snap" "$config_dir/data/kwin/scripts/org.jadroos.snap"
+# The minimize-to-Dock effect (T2.4), enabled in config/kwinrc.
+mkdir -p -- "$config_dir/data/kwin/effects"
+ln -s -- "$repo/desktop/compositor/effects/org.jadroos.minimize" "$config_dir/data/kwin/effects/org.jadroos.minimize"
 
 export QT_PLUGIN_PATH="$build/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
 export XDG_CONFIG_DIRS="$config_dir:${XDG_CONFIG_DIRS:-/etc/xdg}"

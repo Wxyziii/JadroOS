@@ -42,12 +42,18 @@ jobs:
           cmake --build build
       - name: Lint shell QML
         run: bash scripts/lint_shell.sh
+      - name: Lint compositor QML views
+        run: |
+          /usr/lib/qt6/bin/qmllint --max-warnings 0 -I desktop/design-system/qml desktop/compositor/tabbox/org.jadroos.switcher/contents/ui/SwitcherView.qml
+          /usr/lib/qt6/bin/qmllint --max-warnings 0 -I desktop/design-system/qml desktop/compositor/outline/OutlineView.qml
       - name: Run Qt Quick tests
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
           /usr/lib/qt6/bin/qmltestrunner -import desktop/design-system/qml -input desktop/shell/tests
           /usr/lib/qt6/bin/qmltestrunner -import desktop/design-system/qml -input desktop/design-system/tests
+          /usr/lib/qt6/bin/qmltestrunner -import desktop/design-system/qml -input desktop/compositor/tabbox/tests
+          /usr/lib/qt6/bin/qmltestrunner -import desktop/design-system/qml -input desktop/compositor/outline/tests
 
   decoration:
     runs-on: ubuntu-latest
