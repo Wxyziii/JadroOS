@@ -12,7 +12,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | Who | Next ticket(s) | Notes |
 |---|---|---|
 | Owner | Phase 1 login acceptance | Start JadroOS from the dev VM login screen, then verify the stock Plasma fallback |
-| Codex | T2.4 session and CI follow-up | T3.1 follows the Phase 1 exit gate and integration merge |
+| Codex | T2.4 Genie session alignment | T3.1 follows the Phase 1 exit gate |
 | Claude | T2.5 | Mission Control |
 
 ## Status
@@ -46,14 +46,16 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T2.1 Alt+Tab switcher | Claude | done | PR #23 (session integration in #25) |
 | T2.2 Snap KWin script | Codex | done | PR #19 |
 | T2.3 Snap layout popup | Claude | done | PR #24 |
-| T2.4 Minimize-to-Dock | Claude | in review | PR #31, follow-up PR #33 |
+| T2.4 Minimize-to-Dock | Claude | done | PRs #31 and #33 |
+| T2.4 Session and CI integration | Codex | done | PR #32 (issue #30) |
+| T2.4 Genie defaults and migration | Codex | in review | PR #34 |
 | T2.5 Mission Control | Claude | todo | |
 | T2.6 Workspace defaults + regression checklist | Codex | done | PR #20 |
 
 ### Phase 3: Spotlight + AI handoff
 | Ticket | Owner | Status | PR |
 |---|---|---|---|
-| T3.1 Search contract | Codex | todo | |
+| T3.1 Search contract | Codex | blocked (Phase 1 display-manager acceptance) | |
 | T3.2 Search service (Rust) | Codex | todo | |
 | T3.3 Spotlight UI | Claude | todo | |
 | T3.4 Provider handoff adapter | Codex | todo | |

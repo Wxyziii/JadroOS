@@ -31,6 +31,7 @@ for dep in qdbus6 ffmpeg ffprobe python3 kwriteconfig6 kreadconfig6 systemsettin
 done
 
 work=$(mktemp -d)
+export XDG_STATE_HOME="$work/state"
 launcher=
 clients=()
 cleanup() {
@@ -64,6 +65,9 @@ check() {
 }
 inj() { WAYLAND_DISPLAY="$session/wayland" "$inject" "$@"; }
 ipc() { WAYLAND_DISPLAY="$session/wayland" quickshell ipc --path "$repo/desktop/shell/shell.qml" call "$@"; }
+appearance=light
+[[ ${#flag[@]} == 0 ]] || appearance=dark
+ipc appearance set "$appearance" >/dev/null
 client_env=(env -u WAYLAND_SOCKET XDG_CONFIG_DIRS="$config_dirs" XDG_CONFIG_HOME="$session/config"
     QT_QPA_PLATFORMTHEME=kde QT_QPA_PLATFORM=wayland WAYLAND_DISPLAY="$session/wayland" DBUS_SESSION_BUS_ADDRESS="$bus")
 open_window() { # title color
@@ -201,9 +205,12 @@ print(0 if c0 > 0 and any(ok(*r) for r in rows[1:]) else 1)"
 screen_w=1024
 screen_h=768
 
-# Slow every animation down 20x (KDE's global animation speed, which the effect honors), so
-# screenshots catch it mid-way. Only for this test: the real duration is 200 ms.
-XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor 20
+# Slow animations so screenshots catch mid-flight frames. The short run
+# still uses multi-second transitions, and keeps the nested test within a
+# remote runner's wall-clock limit.
+factor=${JADRO_TEST_ANIMATION_FACTOR:-20}
+[[ $factor =~ ^[1-9][0-9]?$ ]] || { echo 'Expected a positive animation factor below 100.' >&2; exit 2; }
+XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor "$factor"
 DBUS_SESSION_BUS_ADDRESS=$bus qdbus6 org.kde.KWin /KWin org.kde.KWin.reconfigure >/dev/null
 effects() { DBUS_SESSION_BUS_ADDRESS=$bus qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.loadedEffects | tr '\n' ' '; }
 # The shell applies its setting at startup: Magic Lamp (Genie style) minimizes into the Dock.
@@ -216,9 +223,8 @@ window_ms=$(python3 -c "import json; print(json.load(open('$repo/desktop/design-
 lamp_ms=$(XDG_CONFIG_DIRS="$config_dirs" XDG_CONFIG_HOME="$session/config" kreadconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration)
 check "Magic Lamp runs for motion.duration.window" $([[ $lamp_ms == "$window_ms" ]]; echo $?) "kwinrc $lamp_ms, token $window_ms"
 # Magic Lamp uses a duration set in its config as is (KDE's animation speed doesn't scale it),
-# so the test slows it the same 20x through that setting. The shell writes the token's value
-# back when Reduce motion is turned off at the end.
-XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration $((window_ms * 20))
+# so the test slows it through that setting and restores it before switching back.
+XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration "$((window_ms * factor))"
 DBUS_SESSION_BUS_ADDRESS=$bus qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.reconfigureEffect magiclamp >/dev/null
 
 open_window Notes "#ff00ff"
@@ -386,6 +392,7 @@ print(0 if same and fading and rows[-1][0] == 0 else 1)") "$(xargs <<<"$frames")
 check "reduce motion: the window ends up hidden" $([[ $(minimized Notes) == true ]]; echo $?)
 set_minimized Notes false
 wait_frame 13-reduce-motion-back magenta "c > 0 and w == $bw" >/dev/null
+XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration "$window_ms"
 ipc appearance reduceMotion false >/dev/null
 for ((i = 0; i < 20; i++)); do [[ $(ipc appearance compositorReduceMotion) == false ]] && break; sleep 0.2; done
 check "turning reduce motion off reaches the effect's config" $([[ $(ipc appearance compositorReduceMotion) == false && $(effect_setting) == false ]]; echo $?) "kwinrc $(effect_setting)"

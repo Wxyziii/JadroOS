@@ -10,6 +10,7 @@
 // the normal case; the shell switches again on every start.
 // kwriteconfig6 (KConfig, which KWin needs) and dbus-send (D-Bus) are session dependencies.
 import QtQuick
+import Quickshell
 import Quickshell.Io
 
 Item {
@@ -25,23 +26,29 @@ Item {
 
     readonly property string genie: "magiclamp"
     readonly property string jadro: "org.jadroos.minimize"
-    // tokens.json motion.duration.window (Tokens.motion.window reads 0 while Reduce motion is
-    // on, and Magic Lamp is configured for when it's off). The nested test checks they match.
-    readonly property int genieDuration: 400
+    // The production launcher leaves explicit KWin selections under the user's control.
+    // The development launcher uses its own managed defaults.
+    readonly property bool manageMinimize: Quickshell.env("JADRO_MANAGE_MINIMIZE_EFFECT") !== "false"
 
-    onReduceMotionChanged: apply(true)
-    Component.onCompleted: apply(false)
+    property bool ready: false
+    onReduceMotionChanged: {
+        if (ready)
+            apply(true)
+    }
+    Component.onCompleted: {
+        ready = true
+        apply(false)
+    }
 
     function wanted(): string {
         return reduceMotion ? "true" : "false"
     }
-    // kwriteconfig6 knows only "bool"; anything else is written as plain text (numbers too).
-    function writeConfig(group: string, key: string, type: string, value: string): var {
-        const typeArgs = type === "bool" ? ["--type", "bool"] : []
-        return ["kwriteconfig6", "--file", "kwinrc", "--group", group, "--key", key].concat(typeArgs, [value])
+    function writeConfig(group: string, key: string, value: bool): var {
+        return ["kwriteconfig6", "--file", "kwinrc", "--group", group, "--key", key,
+            "--type", "bool", String(value)]
     }
     function effectsCall(method: string, effect: string): var {
-        return ["dbus-send", "--session", "--type=method_call", "--dest=org.kde.KWin", "/Effects",
+        return ["dbus-send", "--session", "--print-reply", "--dest=org.kde.KWin", "/Effects",
             "org.kde.kwin.Effects." + method, "string:" + effect]
     }
 
@@ -50,29 +57,33 @@ Item {
     property string pendingValue
     property string pendingEffect
 
+    property bool applying: false
     property bool writePending: false
 
     function apply(writeFiles: bool) {
+        if (!manageMinimize)
+            return
         // A change while applying is applied when the current run finishes.
-        if (runner.running || steps.length > 0) {
+        if (applying) {
             writePending = writePending || writeFiles
             return
         }
+        applying = true
         const on = reduceMotion
         const use = on ? jadro : genie
         const other = on ? genie : jadro
         pendingValue = wanted()
         pendingEffect = use
         // The effect reads ReduceMotion when it loads, so that one is always written first.
-        let list = [writeConfig("Effect-org.jadroos.minimize", "ReduceMotion", "bool", on ? "true" : "false")]
+        let list = [writeConfig("Effect-org.jadroos.minimize", "ReduceMotion", on)]
         if (writeFiles) {
             list = list.concat([
-                writeConfig("Effect-magiclamp", "AnimationDuration", "number", String(genieDuration)),
-                writeConfig("Plugins", genie + "Enabled", "bool", on ? "false" : "true"),
-                writeConfig("Plugins", jadro + "Enabled", "bool", on ? "true" : "false")
+                writeConfig("Plugins", other + "Enabled", false),
+                writeConfig("Plugins", use + "Enabled", true)
             ])
         }
         steps = list.concat([
+            effectsCall("unloadEffect", "squash"),
             effectsCall("unloadEffect", other),
             // Unloading and loading again makes KWin read the effect's config afresh.
             effectsCall("unloadEffect", use),
@@ -82,6 +93,7 @@ Item {
     }
     function next() {
         if (steps.length === 0) {
+            applying = false
             applied = pendingValue
             minimizeEffect = pendingEffect
             if (pendingValue !== wanted() || writePending) {
