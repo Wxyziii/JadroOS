@@ -47,7 +47,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T2.2 Snap KWin script | Codex | done | PR #19 |
 | T2.3 Snap layout popup | Claude | done | PR #24 (session integration in #25) |
 | T2.4 Minimize-to-Dock | Claude | done | PR #31 |
-| T2.4 Session and CI integration | Codex | in review | Issue #30 |
+| T2.4 Session and CI integration | Codex | in review | PR #32 (issue #30) |
 | T2.5 Mission Control | Claude | todo | |
 | T2.6 Workspace defaults + regression checklist | Codex | done | PR #20 |
 
