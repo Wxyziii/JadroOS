@@ -57,16 +57,18 @@ Item {
     property string pendingValue
     property string pendingEffect
 
+    property bool applying: false
     property bool writePending: false
 
     function apply(writeFiles: bool) {
         if (!manageMinimize)
             return
         // A change while applying is applied when the current run finishes.
-        if (runner.running || steps.length > 0) {
+        if (applying) {
             writePending = writePending || writeFiles
             return
         }
+        applying = true
         const on = reduceMotion
         const use = on ? jadro : genie
         const other = on ? genie : jadro
@@ -91,6 +93,7 @@ Item {
     }
     function next() {
         if (steps.length === 0) {
+            applying = false
             applied = pendingValue
             minimizeEffect = pendingEffect
             if (pendingValue !== wanted() || writePending) {

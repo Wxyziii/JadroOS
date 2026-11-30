@@ -69,7 +69,7 @@ The decoration's `dev/run-nested.sh` makes `org.jadroos.minimize` available from
 
 The Scale style of `org.jadroos.minimize` is covered by the unit tests only.
 
-It slows animations 20× so screenshots catch them mid-way. That's KDE's animation speed for `org.jadroos.minimize`, and Magic Lamp's own duration setting for Magic Lamp, which ignores KDE's speed. In the nested session KWin only paints, and so only advances animations, when a frame is asked for, which a hidden nested window rarely gets. So the test screenshots until it sees the state it's looking for instead of waiting on the clock. Real speed can only be judged in the real session.
+It slows animations 20× by default so screenshots catch them mid-way. Set `JADRO_TEST_ANIMATION_FACTOR` for a shorter or longer capture run. That's KDE's animation speed for `org.jadroos.minimize`, and Magic Lamp's own duration setting for Magic Lamp, which ignores KDE's speed. In the nested session KWin only paints, and so only advances animations, when a frame is asked for, which a hidden nested window rarely gets. So the test screenshots until it sees the state it's looking for instead of waiting on the clock. Real speed can only be judged in the real session.
 
 Not covered: several monitors (KWin picks the nearest Dock), fractional scaling, the Dock auto-hiding (not built yet).
 

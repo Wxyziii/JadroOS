@@ -205,9 +205,12 @@ print(0 if c0 > 0 and any(ok(*r) for r in rows[1:]) else 1)"
 screen_w=1024
 screen_h=768
 
-# Slow every animation down 20x (KDE's global animation speed, which the effect honors), so
-# screenshots catch it mid-way. Only for this test: the production duration is 400 ms.
-XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor 20
+# Slow animations so screenshots catch mid-flight frames. The short run
+# still uses multi-second transitions, and keeps the nested test within a
+# remote runner's wall-clock limit.
+factor=${JADRO_TEST_ANIMATION_FACTOR:-20}
+[[ $factor =~ ^[1-9][0-9]?$ ]] || { echo 'Expected a positive animation factor below 100.' >&2; exit 2; }
+XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor "$factor"
 DBUS_SESSION_BUS_ADDRESS=$bus qdbus6 org.kde.KWin /KWin org.kde.KWin.reconfigure >/dev/null
 effects() { DBUS_SESSION_BUS_ADDRESS=$bus qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.loadedEffects | tr '\n' ' '; }
 # The shell applies its setting at startup: Magic Lamp (Genie style) minimizes into the Dock.
@@ -220,8 +223,8 @@ window_ms=$(python3 -c "import json; print(json.load(open('$repo/desktop/design-
 lamp_ms=$(XDG_CONFIG_DIRS="$config_dirs" XDG_CONFIG_HOME="$session/config" kreadconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration)
 check "Magic Lamp runs for motion.duration.window" $([[ $lamp_ms == "$window_ms" ]]; echo $?) "kwinrc $lamp_ms, token $window_ms"
 # Magic Lamp uses a duration set in its config as is (KDE's animation speed doesn't scale it),
-# so the test slows it the same 20x through that setting and restores it before switching back.
-XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration $((window_ms * 20))
+# so the test slows it through that setting and restores it before switching back.
+XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration "$((window_ms * factor))"
 DBUS_SESSION_BUS_ADDRESS=$bus qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.reconfigureEffect magiclamp >/dev/null
 
 open_window Notes "#ff00ff"
