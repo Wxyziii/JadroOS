@@ -17,8 +17,9 @@ Real macOS is the visual reference ([references](../../docs/design/references.md
 | Path | What it is |
 |---|---|
 | `tokens.json` | The tokens. **Edit this**, never `Tokens.qml` |
-| `generate_tokens.py` | Validates `tokens.json` and writes `Tokens.qml` (Python stdlib only) |
+| `generate_tokens.py` | Validates `tokens.json` and writes `Tokens.qml` and `cpp/jadro/tokens.h` (Python stdlib only) |
 | `qml/JadroOS/DesignSystem/` | QML module `JadroOS.DesignSystem` with the generated `Tokens` singleton (committed, so the shell runs without a build step) |
+| `cpp/jadro/tokens.h` | The same tokens as a dependency-free C++ header (`Jadro::Tokens`), for KWin plugins such as the window decoration. Generated and committed like `Tokens.qml` |
 | `tests/` | Python tests (validation, WCAG contrast, generator) and a Qt Quick test of the singleton |
 | `preview/TokenSheet.qml` | Swatch sheet for eyeballing the tokens |
 
@@ -26,13 +27,13 @@ Real macOS is the visual reference ([references](../../docs/design/references.md
 
 ```sh
 $EDITOR desktop/design-system/tokens.json
-python3 desktop/design-system/generate_tokens.py          # regenerate Tokens.qml
+python3 desktop/design-system/generate_tokens.py          # regenerate Tokens.qml and tokens.h
 python3 -m unittest discover -s desktop/design-system/tests
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner \
     -import desktop/design-system/qml -input desktop/design-system/tests/tst_tokens.qml
 ```
 
-`python3 desktop/design-system/generate_tokens.py --check` exits 1 if `Tokens.qml` is stale (for CI). The contrast tests fail if a color change drops text below 4.5:1 (7:1 in high contrast) or UI parts and the focus ring below 3:1.
+`python3 desktop/design-system/generate_tokens.py --check` exits 1 if `Tokens.qml` or `tokens.h` is stale (for CI). The contrast tests fail if a color change drops text below 4.5:1 (7:1 in high contrast) or UI parts and the focus ring below 3:1.
 
 ## Using the tokens in QML
 

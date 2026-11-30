@@ -162,19 +162,37 @@ class GeneratorTests(unittest.TestCase):
 
     def test_check_detects_stale_output(self):
         with tempfile.TemporaryDirectory() as tmp:
-            out = Path(tmp) / "Tokens.qml"
-            self.assertEqual(gt.main(["--output", str(out), "--check"]), 1)  # missing
-            self.assertEqual(gt.main(["--output", str(out)]), 0)
-            self.assertEqual(gt.main(["--output", str(out), "--check"]), 0)
+            out, hdr = Path(tmp) / "Tokens.qml", Path(tmp) / "tokens.h"
+            args = ["--output", str(out), "--cpp-output", str(hdr)]
+            self.assertEqual(gt.main(args + ["--check"]), 1)  # missing
+            self.assertEqual(gt.main(args), 0)
+            self.assertEqual(gt.main(args + ["--check"]), 0)
             out.write_text(out.read_text() + "// edited\n")
-            self.assertEqual(gt.main(["--output", str(out), "--check"]), 1)
+            self.assertEqual(gt.main(args + ["--check"]), 1)
+            self.assertEqual(gt.main(args), 0)
+            hdr.write_text(hdr.read_text() + "// edited\n")
+            self.assertEqual(gt.main(args + ["--check"]), 1, "a stale C++ header is detected too")
+
+    def test_cpp_header_matches_tokens(self):
+        hdr = gt.generate_cpp(TOKENS)
+        self.assertIn("namespace Jadro::Tokens", hdr)
+        self.assertIn(f"inline constexpr int large = {TOKENS['radius']['large']};", hdr)
+        self.assertIn(f"{gt._cpp_rgba(TOKENS['color']['label']['dark'])}, // label", hdr)
+        # Every color appears once per appearance set
+        for name, _ in gt._named_items(TOKENS["color"], "color"):
+            self.assertEqual(hdr.count(f"// {name}\n"), 4, name)
+
+    def test_cpp_rgba(self):
+        self.assertEqual(gt._cpp_rgba("#FF000080"), "{255, 0, 0, 128}")
+        self.assertEqual(gt._cpp_rgba("#00FF00"), "{0, 255, 0, 255}")
 
     def test_invalid_source_exits_2(self):
         with tempfile.TemporaryDirectory() as tmp:
             src = Path(tmp) / "tokens.json"
             src.write_text("{ not json")
             result = subprocess.run([sys.executable, str(DS / "generate_tokens.py"), "--source", str(src),
-                                     "--output", str(Path(tmp) / "T.qml")], capture_output=True, text=True)
+                                     "--output", str(Path(tmp) / "T.qml"), "--cpp-output", str(Path(tmp) / "t.h")],
+                                    capture_output=True, text=True)
             self.assertEqual(result.returncode, 2)
             self.assertIn("tokens:", result.stderr)
 

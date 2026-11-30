@@ -72,6 +72,8 @@ QtObject {
     }
     component SizeSet: QtObject {
         readonly property int menuBarHeight: 24
+        readonly property int titleBarHeight: 28
+        readonly property int windowResizeArea: 6
         readonly property int targetMinimum: 24
         readonly property int targetLarge: 44
         readonly property int focusRingWidth: 3

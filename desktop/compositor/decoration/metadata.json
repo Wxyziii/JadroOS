@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Description": "JadroOS window decoration: traffic-light buttons on the left, centered title",
+        "Id": "org.jadroos.decoration",
+        "Name": "JadroOS"
+    },
+    "org.kde.kdecoration3": {
+        "blur": false,
+        "recommendedBorderSize": "None",
+        "styles": [
+            "shadow",
+            "titled"
+        ]
+    }
+}
