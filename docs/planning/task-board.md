@@ -26,7 +26,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T0.4 `dev-nested.sh` + screenshot script | Codex | todo | |
 | T0.5 Spike: window list under KWin | Codex | todo | |
 | T0.6 CI | Codex | todo | |
-| T0.7 Design tokens | Claude | todo | |
+| T0.7 Design tokens | Claude | in review | (this PR) |
 | T0.8 Shell skeleton | Claude | todo | |
 
 ### Phase 1: Desktop core
