@@ -18,6 +18,9 @@ FocusScope {
 
     signal activated(int index)
     signal released()
+    // An icon may have moved or changed size (the host republishes icon rectangles to KWin
+    // for the minimize animation). Emitted often while magnifying; the host coalesces.
+    signal iconsMoved()
 
     readonly property real base: Tokens.size.dockIcon
     readonly property real maxSize: magnification ? Tokens.size.dockIconMagnified : base
@@ -120,11 +123,15 @@ FocusScope {
         anchors.bottomMargin: dock.padding
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: dock.gap
+        // Icons move when the row moves or resizes (icons growing or added) or an icon grows.
+        onXChanged: dock.iconsMoved()
+        onWidthChanged: dock.iconsMoved()
 
         Repeater {
             id: row
             model: dock.items
             delegate: DockSlot {}
+            onItemAdded: dock.iconsMoved()
         }
     }
 
@@ -190,6 +197,7 @@ FocusScope {
             animateSize: !dock.hovering
             keyboardFocus: dock.keyboardMode && dock.activeFocus && dock.currentIndex === slot.index
             onActivated: dock.activated(slot.index)
+            onSizeChanged: dock.iconsMoved()
 
             HoverHandler {
                 onHoveredChanged: {

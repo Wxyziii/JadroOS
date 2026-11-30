@@ -2,6 +2,7 @@
 // run-nested.sh prints the full command. Arguments after "--": "Title" [WIDTHxHEIGHT] [fixed] [frameless]
 // "fixed" makes the window non-resizable, so it can't be maximized (zoom button disabled).
 // "frameless" asks for client-side decoration, so KWin uses the shadow-only decoration.
+// "#rrggbb" fills the window with that color (tests find the window in screenshots by it).
 import QtQuick
 import QtQuick.Window
 
@@ -19,6 +20,7 @@ Window {
 
     readonly property bool fixedSize: args.indexOf("fixed") >= 0
     readonly property bool frameless: args.indexOf("frameless") >= 0
+    readonly property string fill: args.find(a => /^#[0-9a-fA-F]{6}$/.test(a)) ?? ""
 
     width: requestedSize[0]
     height: requestedSize[1]
@@ -29,7 +31,7 @@ Window {
     visible: true
     flags: frameless ? (Qt.Window | Qt.FramelessWindowHint) : Qt.Window
     title: args.length > 0 ? args[0] : "Test window"
-    color: palette.window
+    color: fill.length > 0 ? fill : palette.window
 
     // Report keys the window receives (tests check for key-grab leaks after switching).
     Item {
