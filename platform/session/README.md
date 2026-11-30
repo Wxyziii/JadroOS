@@ -17,7 +17,7 @@ directory as their configuration root. The launcher leaves the user service
 manager's configuration root alone. The stock Plasma session continues to use
 its normal configuration directory.
 
-The profile starts with one workspace, click-to-focus, smart placement, and
+The profile starts with four workspaces in one row, click-to-focus, smart placement, and
 KWin's Wayland compositor. Blur and wobbly windows are off. Window switching
 uses most-recent order and includes individual windows from the same app.
 KWin supplies the built-in switcher until T2.1 adds the JadroOS UI.
@@ -29,12 +29,20 @@ KWin supplies the built-in switcher until T2.1 adds the JadroOS UI.
 | Alt+F4 | Close the active window |
 | Meta+Page Up / Meta+Page Down | Maximize / minimize the active window |
 | Alt+F3 | Open the window operations menu |
+| Ctrl+F1 through Ctrl+F4 | Switch to workspace 1 through 4 |
+| Ctrl+Shift+F1 through Ctrl+Shift+F4 | Move the active window to workspace 1 through 4 |
+| Meta+W | Open KWin Overview |
 | Alt+F2 | Open KRunner |
 | Alt+Space | Reserved for Spotlight in T3.3 |
 
 The installer preserves existing profile files in full. To customize the
 defaults, log out of JadroOS and edit the files inside the JadroOS directory.
 A repeat install fills in missing files without replacing existing ones.
+To opt an existing JadroOS profile into the four-workspace defaults, log out
+of JadroOS, open the files in the directory printed by `install-defaults`,
+and copy the desired `[Desktops]` values and workspace shortcut entries from
+[kwinrc](defaults/kwinrc) and [kglobalshortcutsrc](defaults/kglobalshortcutsrc).
+Keep any existing workspace names, IDs and custom bindings you want to retain.
 The installer rejects a symlink at the profile directory or at either config
 file. If a config error blocks login, use Plasma or a virtual console to move
 the conflicting entry aside before retrying.
@@ -120,4 +128,4 @@ plugin, registered shortcuts, and the saved shell appearance. The harness record
 services in the current login session. The nested check uses the same
 [Spectacle capture helper](../../tools/README.md) as shell development.
 
-Workspace refinements are tracked in T2.6. Packaging the session is tracked in T5.1.
+See the [Phase 2 regression checklist](../../tests/acceptance.md#phase-2-window-management) for workspace and window behavior checks. Packaging the session is tracked in T5.1.
