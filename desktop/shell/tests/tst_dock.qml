@@ -23,6 +23,7 @@ Item {
 
     SignalSpy { id: activated; target: dock; signalName: "activated" }
     SignalSpy { id: released; target: dock; signalName: "released" }
+    SignalSpy { id: iconsMoved; target: dock; signalName: "iconsMoved" }
 
     TestCase {
         name: "Dock"
@@ -57,6 +58,23 @@ Item {
             for (let i = 0; i < 3; i++)
                 compare(slot(i).size, Tokens.size.dockIcon)
             fuzzyCompare(panel.width, dock.restingWidth, 0.5)
+        }
+
+        // The host republishes icon rectangles to KWin (minimize animation) on iconsMoved.
+        function test_iconsMovedWhenIconsMove() {
+            iconsMoved.clear()
+            dock.items = sampleItems.concat([{ key: "new", name: "New", running: true, launching: false }])
+            tryVerify(() => iconsMoved.count > 0, 1000, "adding an app moves the icons")
+            iconsMoved.clear()
+            Tokens.reduceMotion = false
+            const target = slot(1)
+            const p = target.mapToItem(dock.parent, target.width / 2, target.height / 2)
+            mouseMove(dock.parent, p.x, p.y)
+            tryVerify(() => iconsMoved.count > 0, 1000, "magnifying moves the icons")
+            iconsMoved.clear()
+            mouseMove(dock.parent, 5, 5)
+            tryCompare(slot(1), "size", Tokens.size.dockIcon, 2000)
+            verify(iconsMoved.count > 0, "settling back moves the icons")
         }
 
         function test_runningDots() {

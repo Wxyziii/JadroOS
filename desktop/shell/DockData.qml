@@ -172,6 +172,29 @@ Item {
         windows = list
     }
 
+    // Tell KWin where item `itemIndex`'s icon is, for every window of its app, so the
+    // minimize effect (T2.4) can shrink them into it. KWin keeps one rectangle per window and
+    // Dock surface and uses the Dock nearest the window. On Wayland the task model takes the
+    // rectangle from `icon` itself (its scene position in its layer surface).
+    function publishIconGeometry(itemIndex: int, icon: Item): int {
+        const item = model.items[itemIndex]
+        if (!item || !item.running || !icon)
+            return 0
+        const key = model.normalize(item.appId)
+        const topLeft = icon.mapToGlobal(0, 0)
+        const rect = Qt.rect(topLeft.x, topLeft.y, icon.width, icon.height)
+        let published = 0
+        for (let row = 0; row < tasks.count; row++) {
+            const index = tasks.index(row, 0)
+            if (role(index, TaskManager.AbstractTasksModel.IsWindow)
+                    && model.normalize(role(index, TaskManager.AbstractTasksModel.AppId) ?? "") === key) {
+                tasks.requestPublishDelegateGeometry(index, rect, icon)
+                published++
+            }
+        }
+        return published
+    }
+
     // --- Actions --------------------------------------------------------------------------
     // Running: activate the app's most recently used window (un-minimizes it).
     // Not running: launch it from its desktop entry.

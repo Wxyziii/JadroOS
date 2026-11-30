@@ -44,6 +44,12 @@ ShellRoot {
         value: savedAppearance.reduceMotion
     }
 
+    // KWin's JadroOS effects follow the shell's reduce motion setting.
+    CompositorSettings {
+        id: compositorSettings
+        reduceMotion: savedAppearance.reduceMotion
+    }
+
     // Focused app (KDE task model, ADR-0005) and what the menu bar shows for it.
     FocusedApp {
         id: focusedAppModel
@@ -216,6 +222,10 @@ ShellRoot {
         function reduceMotion(on: bool): string {
             savedAppearance.reduceMotion = on
             return on ? "reduce motion on" : "reduce motion off"
+        }
+        // The reduce motion value KWin's effects were last given ("" before the first).
+        function compositorReduceMotion(): string {
+            return compositorSettings.applied
         }
     }
 
