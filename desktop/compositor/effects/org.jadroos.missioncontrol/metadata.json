@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Category": "Window Management",
+        "Description": "Every window of the current space side by side, with every space along the top: open a window, switch spaces, drag windows between them",
+        "EnabledByDefault": false,
+        "Id": "org.jadroos.missioncontrol",
+        "Name": "JadroOS Mission Control"
+    },
+    "X-KDE-Ordering": 60,
+    "X-Plasma-API": "declarativescript"
+}

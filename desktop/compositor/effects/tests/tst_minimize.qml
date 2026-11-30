@@ -31,6 +31,8 @@ TestCase {
     }
     // Fresh KWin stand-ins and a fresh copy of the effect for each test.
     function load(options: var): var {
+        if (source.length === 0)
+            throw new Error("couldn't read main.js: run with QML_XHR_ALLOW_FILE_READ=1 (see the header)")
         const opts = options || {}
         const kwin = {
             animations: [],        // every animate() call: { settings, ids }

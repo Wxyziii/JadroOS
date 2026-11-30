@@ -1,5 +1,8 @@
 # KWin effects
 
+- [Minimize to Dock (T2.4)](#minimize-to-dock-t24)
+- [Mission Control (T2.5)](#mission-control-t25)
+
 ## Minimize to Dock (T2.4)
 
 A minimized window pours into its Dock icon in the Genie style, the reference's default, and a restored one comes back out of it.
@@ -77,3 +80,54 @@ The [production session](../../../platform/session/README.md#minimize-to-dock-an
 - **Installs** the package as `kwin/effects/org.jadroos.minimize`.
 - **Sets the defaults:** `[Plugins] magiclampEnabled=true`, `org.jadroos.minimizeEnabled=false`, `squashEnabled=false`, and `[Effect-magiclamp] AnimationDuration=400`. The shell keeps these in line with its Reduce motion setting.
 - **Runs** the unit tests in CI.
+
+## Mission Control (T2.5)
+
+`org.jadroos.missioncontrol`, a KWin scene effect in QML. It shows every window of the current space side by side, below a spaces bar that previews every space. The Dock stays visible at the bottom.
+
+| | |
+|---|---|
+| Open, close | `Ctrl+Up`, as on the reference, toggles it. A three-finger swipe up opens it and a swipe down closes it, and the windows follow the fingers while the swipe is under way. `Escape` and clicking an empty area also close it |
+| Windows | Laid out without overlapping, roughly where they are (top ones stay on top, left ones on the left), and never larger than the window itself (`layout.js`). They move there from where they are, for `motion.duration.window` (400 ms), scaled by KDE's animation speed |
+| Choose a window | Click it, or use the arrow keys and then `Enter` or `Space`. The selection has a focus ring and the window's name below it, as does hover |
+| Spaces | Click a preview to switch to that space and close. `Ctrl+Left`/`Ctrl+Right` show the previous or next space and stay open. **+** adds a space. Hovering a preview shows **×**, which removes it (not the last one); KWin moves its windows to a remaining space |
+| Move a window | Drag it onto a space's preview |
+| Shows | What Alt+Tab would on this screen, minimized windows excepted (they're in the Dock) |
+| Reduce motion | The windows cross-fade in place for 150 ms (`motion.duration.fast`) instead of moving. The shell writes `kwinrc` `[Effect-org.jadroos.missioncontrol] ReduceMotion` and asks KWin to reload the effect (`CompositorSettings.qml`) |
+| Dark | Follows the color scheme, as the edge-drag preview does |
+
+| File | What it is |
+|---|---|
+| `metadata.json` | KPackage `KWin/Effect`, `declarativescript` |
+| `contents/ui/main.qml` | The scene effect: shortcut, swipe gestures, the open/close animation |
+| `contents/ui/ScreenView.qml` | One screen, connected to KWin: windows and spaces as plain lists, and the actions done in KWin |
+| `contents/ui/MissionControlView.qml` | What you see and use. Plain Qt Quick, with KWin's window thumbnails and the wallpaper plugged in as components; unit-tested |
+| `contents/ui/layout.js` | Window layout and arrow-key neighbors; unit-tested |
+| `contents/config/main.xml` | Its setting (`ReduceMotion`) |
+| `../missioncontrol-tests/` | Unit tests for the layout and the view |
+
+`main.qml` and `ScreenView.qml` use `org.kde.kwin`, which only exists inside KWin, so qmllint can't check them; the nested test exercises them.
+
+Two choices that differ from KWin's own effects:
+- **Wallpaper and Dock:** the effect draws them as window thumbnails of the shell's own surfaces. KWin's `DesktopBackground` crashed KWin 6.8.3 when used here, and it would only show desktop-type windows anyway.
+- **Not interactive:** the Dock is shown but doesn't take clicks yet; a click there closes Mission Control.
+
+```sh
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import desktop/design-system/qml -input desktop/compositor/effects/missioncontrol-tests
+desktop/compositor/effects/tests/nested/missioncontrol-test.sh [--dark] [output-dir]
+```
+
+The unit tests have their own folder because they need the design-system import path. CI's step for `effects/tests` runs without it; the CI step for this folder is requested in #35.
+
+The nested test opens Mission Control with the real `Ctrl+Up` and finds three colored test windows in screenshots. It checks:
+- **Layout:** the windows are apart, below the spaces bar and above the Dock, and they travel there from where they were.
+- **Choosing windows:** arrows and `Enter`, clicking, `Escape`, and `Ctrl+Up` again.
+- **Spaces:** adding one, dragging a window onto it, `Ctrl+Right`, clicking a preview, and removing a space.
+- **Reduce motion:** windows are never seen mid-way.
+
+It slows KDE's animations 4× from the start (`JADRO_ANIMATION_FACTOR` in `run-nested.sh`), and asks KWin whether the effect is active. `Ctrl+Up` needs KWin's global shortcuts, so like the switcher test it runs a copy of `tools/dev-nested.sh` without `--no-global-shortcuts`. `JADRO_NESTED_GLOBAL_SHORTCUTS` doesn't work yet (#22).
+
+Not covered by tests:
+- **The three-finger swipe:** KWin's fake input has no touchpad gestures. It needs a manual check on hardware with a touchpad.
+- **Several monitors:** each screen gets its own view, but this is untested.
+- **Fractional scaling.**

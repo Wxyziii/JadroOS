@@ -10,7 +10,7 @@ Code that runs inside or configures KWin. Owner: Claude, except KWin scripts tha
 | Snap-layout popup on the green button (in [`decoration/`](decoration/README.md)) | C++ | T2.3 | 2 |
 | [`outline/`](outline/README.md): edge-drag snapping preview (KWin outline QML) | QML | T2.3 | 2 |
 | [`effects/`](effects/README.md) `org.jadroos.minimize`: minimize-to-Dock animation | JS (KWin effect) | T2.4 | 2 |
-| `effects/overview/`: Mission Control | QML effect | T2.5 | 2 |
+| [`effects/`](effects/README.md) `org.jadroos.missioncontrol`: Mission Control (windows side by side, spaces bar, drag between spaces) | QML (KWin scene effect) | T2.5 | 2 |
 | `effects/glass/`: blur/tint material for shell surfaces, solid fallback | KWin effect | T4.6 | 4 |
 
 Use KWin's public script/effect/decoration APIs; no fork of KWin. Pin and test against specific KWin versions. Never sample the lock screen or protected content.
