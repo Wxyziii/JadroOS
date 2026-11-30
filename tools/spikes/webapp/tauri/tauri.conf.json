@@ -1,0 +1,11 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "JadroOS WebKit spike",
+  "version": "0.1.0",
+  "identifier": "org.jadroos.spike.webkit",
+  "build": { "frontendDist": "assets" },
+  "app": {
+    "security": { "capabilities": [] }
+  },
+  "bundle": { "active": false }
+}

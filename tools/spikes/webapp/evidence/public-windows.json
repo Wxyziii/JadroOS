@@ -1,0 +1,170 @@
+[
+  {
+    "app": "discord",
+    "engine": "chromium",
+    "title": "discord.com_/login",
+    "appId": "chrome-discord.com__login-Default",
+    "noBorder": false,
+    "size": [
+      1004,
+      776
+    ],
+    "resizable": true
+  },
+  {
+    "app": "discord",
+    "engine": "qt",
+    "title": "Discord",
+    "appId": "org.qt-project.qml",
+    "noBorder": false,
+    "size": [
+      850,
+      608
+    ],
+    "resizable": true
+  },
+  {
+    "app": "spotify",
+    "engine": "chromium",
+    "title": "Spotify - Web Player: Listen to Music, Podcasts, and Audiobooks Online",
+    "appId": "chrome-open.spotify.com__-Default",
+    "noBorder": false,
+    "size": [
+      1004,
+      776
+    ],
+    "resizable": true
+  },
+  {
+    "app": "spotify",
+    "engine": "qt",
+    "title": "Spotify - Web Player: Listen to Music, Podcasts, and Audiobooks Online",
+    "appId": "org.qt-project.qml",
+    "noBorder": false,
+    "size": [
+      850,
+      608
+    ],
+    "resizable": true
+  },
+  {
+    "app": "whatsapp",
+    "engine": "chromium",
+    "title": "web.whatsapp.com",
+    "appId": "chrome-web.whatsapp.com__-Default",
+    "noBorder": false,
+    "size": [
+      1004,
+      776
+    ],
+    "resizable": true
+  },
+  {
+    "app": "whatsapp",
+    "engine": "qt",
+    "title": "web.whatsapp.com",
+    "appId": "org.qt-project.qml",
+    "noBorder": false,
+    "size": [
+      850,
+      608
+    ],
+    "resizable": true
+  },
+  {
+    "app": "teams",
+    "engine": "chromium",
+    "title": "Sign in to your account",
+    "appId": "chrome-teams.microsoft.com__-Default",
+    "noBorder": false,
+    "size": [
+      1004,
+      776
+    ],
+    "resizable": true
+  },
+  {
+    "app": "teams",
+    "engine": "qt",
+    "title": "Microsoft Teams",
+    "appId": "org.qt-project.qml",
+    "noBorder": false,
+    "size": [
+      850,
+      608
+    ],
+    "resizable": true
+  },
+  {
+    "app": "youtube",
+    "engine": "chromium",
+    "title": "YouTube",
+    "appId": "chrome-www.youtube.com__-Default",
+    "noBorder": false,
+    "size": [
+      1004,
+      776
+    ],
+    "resizable": true
+  },
+  {
+    "app": "youtube",
+    "engine": "qt",
+    "title": "YouTube",
+    "appId": "org.qt-project.qml",
+    "noBorder": false,
+    "size": [
+      850,
+      608
+    ],
+    "resizable": true
+  },
+  {
+    "app": "notion",
+    "engine": "chromium",
+    "title": "Notion - Log in",
+    "appId": "chrome-www.notion.so__login-Default",
+    "noBorder": false,
+    "size": [
+      1004,
+      776
+    ],
+    "resizable": true
+  },
+  {
+    "app": "notion",
+    "engine": "qt",
+    "title": "Qt WebEngine spike",
+    "appId": "org.qt-project.qml",
+    "noBorder": false,
+    "size": [
+      850,
+      608
+    ],
+    "resizable": true
+  },
+  {
+    "app": "gmail",
+    "engine": "chromium",
+    "title": "Gmail",
+    "appId": "chrome-mail.google.com__-Default",
+    "noBorder": false,
+    "size": [
+      1004,
+      776
+    ],
+    "resizable": true
+  },
+  {
+    "app": "gmail",
+    "engine": "qt",
+    "title": "Qt WebEngine spike",
+    "appId": "org.qt-project.qml",
+    "noBorder": false,
+    "size": [
+      850,
+      608
+    ],
+    "resizable": true
+  }
+]
