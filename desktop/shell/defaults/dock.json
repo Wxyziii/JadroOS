@@ -1,0 +1,12 @@
+{
+    "about": "Default Dock configuration. Pinned apps are desktop file ids, left to right; ones that aren't installed are skipped. The user's own copy (saved by 'dock pin/unpin') lives in Quickshell's state directory and wins.",
+    "pinned": [
+        "org.kde.dolphin.desktop",
+        "org.kde.konsole.desktop",
+        "firefox.desktop",
+        "systemsettings.desktop",
+        "org.kde.spectacle.desktop",
+        "org.kde.plasma-systemmonitor.desktop"
+    ],
+    "magnification": true
+}
