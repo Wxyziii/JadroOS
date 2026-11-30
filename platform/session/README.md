@@ -96,6 +96,10 @@ quickshell kill --any-display --path /usr/local/share/jadroos/desktop/shell/shel
 Quickshell's exit ends KWin's session and stops the session services. Check that
 the login screen returns and that **Plasma (Wayland)** still starts.
 
+To add quarter and third layouts and save or restore a snapped window group,
+see the [JadroOS Snap installation](../../desktop/compositor/scripts/snap/README.md).
+Install the KWin script per user before starting the session.
+
 ## Nested smoke check
 
 Run from an existing Wayland desktop in the dev VM.

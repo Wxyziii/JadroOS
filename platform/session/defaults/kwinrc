@@ -13,6 +13,7 @@ SwitchingMode=0
 ShowTabBox=true
 
 [Plugins]
+org.jadroos.snapEnabled=true
 blurEnabled=false
 wobblywindowsEnabled=false
 
