@@ -88,6 +88,14 @@ Palette paletteFor(bool dark, bool active, bool highContrast)
     p.inactiveButton = toQColor(c.trafficInactive);
     p.glyph = toQColor(c.trafficGlyph);
     p.shadow = toQColor(c.shadow);
+    const T::Rgba &popover = dark ? T::darkMaterials.popover : T::lightMaterials.popover;
+    p.menuBackground = QColor(popover.r, popover.g, popover.b); // opaque
+    p.menuText = toQColor(c.label);
+    p.menuDisabledText = toQColor(c.tertiaryLabel);
+    p.selection = toQColor(c.selection);
+    p.selectionText = toQColor(c.accentForeground);
+    p.accent = toQColor(c.accent);
+    p.iconFrame = toQColor(c.secondaryLabel);
     return p;
 }
 
@@ -219,6 +227,86 @@ void paintTrafficLight(QPainter *painter, const QRectF &rect, Glyph glyph, const
         }
     }
     painter->restore();
+}
+
+QList<SnapLayout> snapLayouts()
+{
+    auto tr = [](const char *text) {
+        return QString::fromUtf8(text);
+    };
+    return {
+        {QStringLiteral("fill"), tr("Fill"), QRectF(0, 0, 1, 1), QString(), 0},
+        {QStringLiteral("left-half"), tr("Left Half"), QRectF(0, 0, 0.5, 1), QStringLiteral("Window Quick Tile Left"), 1},
+        {QStringLiteral("right-half"), tr("Right Half"), QRectF(0.5, 0, 0.5, 1), QStringLiteral("Window Quick Tile Right"), 1},
+        {QStringLiteral("top-left"), tr("Top Left Quarter"), QRectF(0, 0, 0.5, 0.5), QStringLiteral("jadro-snap-top-left"), 2},
+        {QStringLiteral("top-right"), tr("Top Right Quarter"), QRectF(0.5, 0, 0.5, 0.5), QStringLiteral("jadro-snap-top-right"), 2},
+        {QStringLiteral("bottom-left"), tr("Bottom Left Quarter"), QRectF(0, 0.5, 0.5, 0.5), QStringLiteral("jadro-snap-bottom-left"), 2},
+        {QStringLiteral("bottom-right"), tr("Bottom Right Quarter"), QRectF(0.5, 0.5, 0.5, 0.5), QStringLiteral("jadro-snap-bottom-right"), 2},
+        {QStringLiteral("left-third"), tr("Left Third"), QRectF(0, 0, 1.0 / 3, 1), QStringLiteral("jadro-snap-left-third"), 3},
+        {QStringLiteral("center-third"), tr("Center Third"), QRectF(1.0 / 3, 0, 1.0 / 3, 1), QStringLiteral("jadro-snap-center-third"), 3},
+        {QStringLiteral("right-third"), tr("Right Third"), QRectF(2.0 / 3, 0, 1.0 / 3, 1), QStringLiteral("jadro-snap-right-third"), 3},
+    };
+}
+
+void paintLayoutIcon(QPainter *painter, const QRectF &rect, const QRectF &cell, const Palette &palette)
+{
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing);
+    // A landscape "screen" centered in rect.
+    const qreal w = rect.width();
+    const qreal h = std::min(rect.height(), w * 0.7);
+    const QRectF screen(rect.x(), rect.center().y() - h / 2, w, h);
+    const qreal r = std::max<qreal>(1.5, w * 0.1);
+    const qreal gap = std::max<qreal>(1.0, w * 0.06);
+
+    painter->setPen(QPen(palette.iconFrame, std::max<qreal>(1.0, w * 0.05)));
+    painter->setBrush(Qt::NoBrush);
+    painter->drawRoundedRect(screen.adjusted(0.5, 0.5, -0.5, -0.5), r, r);
+
+    const QRectF inner = screen.adjusted(gap, gap, -gap, -gap);
+    const QRectF target(inner.x() + cell.x() * inner.width(), inner.y() + cell.y() * inner.height(),
+                        cell.width() * inner.width(), cell.height() * inner.height());
+    painter->setPen(Qt::NoPen);
+    painter->setBrush(palette.accent);
+    painter->drawRoundedRect(target.adjusted(gap / 4, gap / 4, -gap / 4, -gap / 4), r / 2, r / 2);
+    painter->restore();
+}
+
+QImage layoutIcon(const QRectF &cell, const Palette &palette, int size, qreal devicePixelRatio)
+{
+    QImage image(QSize(size, size) * devicePixelRatio, QImage::Format_ARGB32_Premultiplied);
+    image.setDevicePixelRatio(devicePixelRatio);
+    image.fill(Qt::transparent);
+    QPainter painter(&image);
+    paintLayoutIcon(&painter, QRectF(0, 0, size, size), cell, palette);
+    return image;
+}
+
+QString snapMenuStyleSheet(const Palette &palette)
+{
+    auto css = [](const QColor &c) {
+        return QStringLiteral("rgba(%1, %2, %3, %4)").arg(c.red()).arg(c.green()).arg(c.blue()).arg(c.alphaF(), 0, 'f', 3);
+    };
+    return QStringLiteral(
+               "QMenu { background-color: %1; color: %2; border: 1px solid %3; border-radius: %4px; padding: %5px; }"
+               "QMenu::item { padding: %6px %7px %6px %8px; border-radius: %9px; background: transparent; }"
+               "QMenu::item:selected { background-color: %10; color: %11; }"
+               "QMenu::item:disabled { color: %12; }"
+               "QMenu::icon { padding-left: %8px; }"
+               "QMenu::separator { height: 1px; background: %3; margin: %8px %6px; }")
+        .arg(css(palette.menuBackground), css(palette.menuText), css(palette.separator))
+        .arg(T::Radius::medium)
+        .arg(T::Spacing::xxs + 1)
+        .arg(T::Spacing::xxs)
+        .arg(T::Spacing::l)
+        .arg(T::Spacing::xs)
+        .arg(T::Radius::small)
+        .arg(css(palette.selection), css(palette.selectionText), css(palette.menuDisabledText));
+}
+
+int snapPopupDelay()
+{
+    return T::Motion::slow * 2; // 500 ms: long enough that passing over the button doesn't open it
 }
 
 ShadowImage makeShadow(qreal radius, int blur, int offsetY, const QColor &color)

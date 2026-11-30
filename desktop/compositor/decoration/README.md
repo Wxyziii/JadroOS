@@ -9,7 +9,13 @@ The JadroOS KWin window decoration, a C++ KDecoration3 plugin with the id `org.j
 - **Title:** centered on the whole window. When it's too wide it moves right of the buttons, then gets elided. It never overlaps the lights.
 - **Shape:** rounded corners (`Tokens.radius.large`) and a hairline outline. KWin rounds the content's bottom corners from the decoration's border radius. Maximized windows have square corners and no outline.
 - **Shadow:** soft, from `Tokens.shadow.window` for the active window and the smaller `shadow.popover` for inactive windows. The shadow color is `color.shadow`.
-- **Shadow-only style:** KWin can ask for this around windows that draw their own frame (client-side decorations). Then there's no title bar, no buttons, no outline and no corner clipping, only the shadow.
+- **Snap layouts on the green button (T2.3):**
+  - Resting the pointer on the active window's green light for half a second opens a menu: Fill, Left/Right Half, the four quarters and the three thirds, each with a small layout diagram.
+  - The menu is styled from the tokens and works with the arrow keys, Enter and Escape.
+  - Each choice runs the matching KWin shortcut action over D-Bus, asynchronously, because KGlobalAccel lives inside KWin. That's `Window Quick Tile Left/Right` for the halves, and the JadroOS Snap script's `jadro-snap-*` (T2.2) for quarters and thirds. Fill toggles maximize.
+  - The menu is offered on the active window only, because those actions act on the active window and a decoration can't activate its window. A plain click on the green light still zooms any window.
+  - A unit test fails if the snap script renames one of the actions.
+ KWin can ask for this around windows that draw their own frame (client-side decorations). Then there's no title bar, no buttons, no outline and no corner clipping, only the shadow.
 - **Light/dark:** follows the window's color scheme (KWin gives each decoration its window's palette). The shell's appearance switch (T1.1) and the system color scheme are tied together later (T1.6/T4.7).
 - **Tokens:** every color and size comes from `desktop/design-system/cpp/jadro/tokens.h`, generated from `tokens.json` like `Tokens.qml`.
 
@@ -52,6 +58,14 @@ This drives the pointer in the nested session with `jadro-fake-input` (a dev-onl
 8. Close closes the window.
 
 It exits 1 on any failure. It needs a Wayland desktop session (like `dev-nested.sh`), `qdbus6` and `ffmpeg`.
+
+## Snap test (T2.3)
+
+```sh
+desktop/compositor/decoration/dev/snap-test.sh [--dark] [output-dir]
+```
+
+It checks that hovering the green light opens the popup and that Escape closes it without changes. Each of the 10 layouts is picked with the keyboard and must give its exact geometry in KWin's work area. It also checks that Fill twice restores, that a plain click still maximizes, that there's no popup on an inactive window, and that the edge-drag preview (`desktop/compositor/outline/`) shows during a drag, with the window snapping to the left half on release.
 
 ### Manual checks (owner)
 

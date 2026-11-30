@@ -28,6 +28,13 @@ struct Palette {
     QColor inactiveButton; // gray dot: inactive window or disabled button
     QColor glyph;
     QColor shadow;
+    QColor menuBackground; // popover material, opaque (the menu isn't blurred)
+    QColor menuText;
+    QColor menuDisabledText;
+    QColor selection;
+    QColor selectionText;
+    QColor accent; // layout icons: the target cell
+    QColor iconFrame; // layout icons: the screen outline
 };
 
 Palette paletteFor(bool dark, bool active, bool highContrast = false);
@@ -81,6 +88,28 @@ struct ButtonState {
 QColor buttonFill(Glyph glyph, const ButtonState &state, const Palette &palette);
 // Paint one traffic light (circle plus glyph when hovered) into rect.
 void paintTrafficLight(QPainter *painter, const QRectF &rect, Glyph glyph, const ButtonState &state, const Palette &palette);
+
+// Snap layouts offered by the green button's popup (T2.3). Each one names the KWin global
+// shortcut action that performs it (KWin's own halves, the JadroOS Snap script's quarters and
+// thirds, T2.2), or Fill, which toggles maximize through the decoration.
+struct SnapLayout {
+    QString id;
+    QString label;
+    QRectF cell; // the window's area as a fraction of the work area (0..1)
+    QString shortcut; // action in KGlobalAccel's "kwin" component; empty for Fill
+    int group = 0; // separators go between groups
+};
+QList<SnapLayout> snapLayouts();
+
+// A small picture of a layout: a screen outline with the target cell filled.
+void paintLayoutIcon(QPainter *painter, const QRectF &rect, const QRectF &cell, const Palette &palette);
+QImage layoutIcon(const QRectF &cell, const Palette &palette, int size, qreal devicePixelRatio = 1.0);
+
+// Qt style sheet for the snap layout menu, from the tokens (KWin's widget style otherwise).
+QString snapMenuStyleSheet(const Palette &palette);
+
+// How long the pointer rests on the green button before the popup opens (ms).
+int snapPopupDelay();
 
 // A soft rounded-rectangle shadow as KDecoration's nine-patch image.
 struct ShadowImage {

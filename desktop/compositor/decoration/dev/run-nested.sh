@@ -33,11 +33,19 @@ plugin=$build/plugins/org.kde.kdecoration3/org.jadroos.decoration.so
 config_dir=$(mktemp -d)
 trap 'rm -rf -- "$config_dir"' EXIT
 cp -- "$here/config/kwinrc" "$config_dir/kwinrc"
+# Edge-drag snapping preview (T2.3): KWin looks QmlPath up in the data directories.
+mkdir -p -- "$config_dir/data/kwin/outline/jadroos"
+ln -s -- "$repo/desktop/compositor/outline/outline.qml" "$config_dir/data/kwin/outline/jadroos/outline.qml"
+ln -s -- "$repo/desktop/compositor/outline/OutlineView.qml" "$config_dir/data/kwin/outline/jadroos/OutlineView.qml"
+printf '\n[Outline]\nQmlPath=kwin/outline/jadroos/outline.qml\n' >> "$config_dir/kwinrc"
 python3 "$here/write-kdeglobals.py" "$mode" "$config_dir/kdeglobals"
 
 # The window switcher theme (T2.1) is found through XDG_DATA_DIRS as kwin/tabbox/<id>.
 mkdir -p -- "$config_dir/data/kwin/tabbox"
 ln -s -- "$repo/desktop/compositor/tabbox/org.jadroos.switcher" "$config_dir/data/kwin/tabbox/org.jadroos.switcher"
+# The JadroOS Snap script (T2.2), whose layouts the green button's popup uses (T2.3).
+mkdir -p -- "$config_dir/data/kwin/scripts"
+ln -s -- "$repo/desktop/compositor/scripts/snap" "$config_dir/data/kwin/scripts/org.jadroos.snap"
 
 export QT_PLUGIN_PATH="$build/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
 export XDG_CONFIG_DIRS="$config_dir:${XDG_CONFIG_DIRS:-/etc/xdg}"

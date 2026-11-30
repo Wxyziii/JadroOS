@@ -7,7 +7,11 @@
 #include <KDecoration3/Decoration>
 #include <KDecoration3/DecorationButtonGroup>
 
+#include <QPointer>
+#include <QTimer>
 #include <QVariantList>
+
+class QMenu;
 
 namespace Jadro::Decoration
 {
@@ -42,6 +46,10 @@ private:
     void updateGeometry();
     void updateShadow();
     void setButtonsHovered(bool hovered);
+    // Snap layout popup on the green button (T2.3).
+    void zoomHoverChanged(bool hovered);
+    void showSnapMenu();
+    void applySnapLayout(const SnapLayout &layout);
     bool isMaximized() const;
     bool isTitled() const;
     FrameSpec frame() const;
@@ -50,6 +58,9 @@ private:
     Palette m_palette;
     bool m_dark = false;
     bool m_buttonsHovered = false;
+    KDecoration3::DecorationButton *m_zoomButton = nullptr;
+    QTimer m_snapTimer;
+    QPointer<QMenu> m_snapMenu;
 };
 
 } // namespace Jadro::Decoration

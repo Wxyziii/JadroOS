@@ -9,7 +9,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 include(GNUInstallDirs)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Test)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Widgets DBus Test)
 find_package(KF6CoreAddons REQUIRED)
 find_package(KDecoration3 REQUIRED)
 
@@ -24,7 +24,10 @@ target_compile_options(jadro_decoration_style PRIVATE -Wall -Wextra)
 
 # The plugin KWin loads. Its file name is the decoration id used in kwinrc.
 add_library(org.jadroos.decoration MODULE src/plugin.cpp src/decoration.cpp src/button.cpp)
-target_link_libraries(org.jadroos.decoration PRIVATE jadro_decoration_style KDecoration3::KDecoration KF6::CoreAddons)
+# Widgets: the snap layout menu (KDecoration's popup takes a QMenu). DBus: running the layout's
+# KWin shortcut action.
+target_link_libraries(org.jadroos.decoration PRIVATE jadro_decoration_style KDecoration3::KDecoration KF6::CoreAddons
+    Qt6::Widgets Qt6::DBus)
 target_compile_options(org.jadroos.decoration PRIVATE -Wall -Wextra)
 # Same layout as an installed plugin, so QT_PLUGIN_PATH=<build>/plugins works for testing.
 set_target_properties(org.jadroos.decoration PROPERTIES
@@ -35,6 +38,8 @@ install(TARGETS org.jadroos.decoration DESTINATION "${CMAKE_INSTALL_LIBDIR}/qt6/
 enable_testing()
 add_executable(test_style tests/test_style.cpp)
 target_link_libraries(test_style PRIVATE jadro_decoration_style Qt6::Test)
+target_compile_definitions(test_style PRIVATE
+    JADRO_SNAP_SCRIPT="${CMAKE_CURRENT_SOURCE_DIR}/../scripts/snap/contents/code/main.js")
 add_test(NAME test_style COMMAND test_style)
 set_tests_properties(test_style PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
 

@@ -3,6 +3,7 @@
 
 #include <jadro/tokens.h>
 
+#include <QFile>
 #include <QFontMetricsF>
 #include <QPainter>
 #include <QTest>
@@ -243,6 +244,76 @@ private Q_SLOTS:
         QVERIFY(qAlpha(s.image.pixel(cx, below)) > 10);
         QVERIFY(qAlpha(s.image.pixel(cx, s.image.height() - 1)) < qAlpha(s.image.pixel(cx, below)));
         QCOMPARE(qAlpha(s.image.pixel(0, 0)), 0);
+    }
+
+    void snapLayoutsCoverTheScreenSensibly()
+    {
+        const auto layouts = snapLayouts();
+        QCOMPARE(layouts.size(), 10);
+        QStringList ids;
+        for (const SnapLayout &l : layouts) {
+            QVERIFY2(!ids.contains(l.id), qPrintable(l.id));
+            ids << l.id;
+            QVERIFY(!l.label.isEmpty());
+            QVERIFY(QRectF(0, 0, 1, 1).contains(l.cell.adjusted(0.001, 0.001, -0.001, -0.001)));
+            QVERIFY(l.cell.width() > 0 && l.cell.height() > 0);
+        }
+        // Fill acts through the decoration; every other layout names a shortcut action.
+        QCOMPARE(layouts.first().id, QStringLiteral("fill"));
+        QVERIFY(layouts.first().shortcut.isEmpty());
+        for (int i = 1; i < layouts.size(); ++i)
+            QVERIFY(!layouts[i].shortcut.isEmpty());
+        // Groups are in order, so separators fall between halves, quarters and thirds.
+        for (int i = 1; i < layouts.size(); ++i)
+            QVERIFY(layouts[i].group >= layouts[i - 1].group);
+    }
+
+    void snapLayoutShortcutsMatchTheSnapScript()
+    {
+        // The quarters and thirds are T2.2's actions (desktop/compositor/scripts/snap); a renamed
+        // action there must fail here rather than silently doing nothing.
+        QFile script(QStringLiteral(JADRO_SNAP_SCRIPT));
+        QVERIFY2(script.open(QIODevice::ReadOnly), JADRO_SNAP_SCRIPT);
+        const QString code = QString::fromUtf8(script.readAll());
+        for (const SnapLayout &l : snapLayouts()) {
+            if (!l.shortcut.startsWith(QStringLiteral("jadro-snap-")))
+                continue;
+            const QString name = l.shortcut.mid(QStringLiteral("jadro-snap-").size());
+            QVERIFY2(code.contains(QStringLiteral("[\"%1\"").arg(name)), qPrintable(l.shortcut));
+        }
+    }
+
+    void layoutIconFillsTheTargetCell()
+    {
+        const Palette p = paletteFor(false, true);
+        const QImage left = layoutIcon(QRectF(0, 0, 0.5, 1), p, 32);
+        QCOMPARE(left.size(), QSize(32, 32));
+        // Middle of the left half is accent; middle of the right half is not.
+        QCOMPARE(QColor(left.pixel(9, 16)).rgb(), p.accent.rgb());
+        QVERIFY(QColor::fromRgba(left.pixel(23, 16)).rgba() != p.accent.rgba());
+        const QImage right = layoutIcon(QRectF(0.5, 0, 0.5, 1), p, 32);
+        QCOMPARE(QColor(right.pixel(23, 16)).rgb(), p.accent.rgb());
+        const QImage hidpi = layoutIcon(QRectF(0, 0, 1, 1), p, 32, 2.0);
+        QCOMPARE(hidpi.size(), QSize(64, 64));
+    }
+
+    void snapMenuStyleSheetUsesTokens()
+    {
+        const Palette light = paletteFor(false, true);
+        const QString css = snapMenuStyleSheet(light);
+        QVERIFY(css.contains(QStringLiteral("border-radius: %1px").arg(T::Radius::medium)));
+        QVERIFY(css.contains(QStringLiteral("rgba(%1, %2, %3, 1.000)").arg(light.selection.red()).arg(light.selection.green()).arg(light.selection.blue())));
+        QCOMPARE(light.menuBackground.alpha(), 255);
+        const Palette dark = paletteFor(true, true);
+        QVERIFY(snapMenuStyleSheet(dark) != css);
+        QVERIFY(dark.menuBackground.lightnessF() < light.menuBackground.lightnessF());
+        // The selected item's text stays readable on the selection color.
+        QVERIFY(qAbs(light.selectionText.lightnessF() - light.selection.lightnessF()) > 0.3);
+    }
+
+    void popupDelayIsDeliberate()
+    {
+        QVERIFY(snapPopupDelay() >= 300 && snapPopupDelay() <= 1000);
     }
 
     void zeroBlurShadowDoesNotCrash()
