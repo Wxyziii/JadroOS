@@ -11,21 +11,21 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 ### Up next
 | Who | Next ticket(s) | Notes |
 |---|---|---|
-| Owner | T0.1 merge foundation, T0.2 license, T0.3 dev VM (install VMware + Arch by hand, then the setup-agent prompt does the rest) | Agents can't start until T0.1 and T0.3 are done |
-| Codex | T0.4 → T0.5 (spike), T0.6 in parallel | T0.5 decides how the shell talks to KWin. Claude's Phase 1 dock/menu bar depend on it |
-| Claude | T0.7 → T0.8 | T0.8 needs Codex's `dev-nested.sh` (T0.4) |
+| Owner | T0.2 license | Foundation and dev VM are ready |
+| Codex | T0.5 (spike) | T0.5 decides how the shell talks to KWin. Claude's Phase 1 dock/menu bar depend on it |
+| Claude | T0.8 | T0.7 and T0.4 are done |
 
 ## Status
 
 ### Phase 0: Foundation
 | Ticket | Owner | Status | PR |
 |---|---|---|---|
-| T0.1 Merge foundation | Owner | in review | PR #1 |
+| T0.1 Merge foundation | Owner | done | PR #1 |
 | T0.2 License | Owner | todo | |
-| T0.3 Dev VM + agents | Owner | todo | |
-| T0.4 `dev-nested.sh` + screenshot script | Codex | in review | PR #3 |
-| T0.5 Spike: window list under KWin | Codex | todo | |
-| T0.6 CI | Codex | todo | |
+| T0.3 Dev VM + agents | Owner | done | PR #2 |
+| T0.4 `dev-nested.sh` + screenshot script | Codex | done | PR #3 |
+| T0.5 Spike: window list under KWin | Codex | in review | PR #8 |
+| T0.6 CI | Codex | done | PR #5 |
 | T0.7 Design tokens | Claude | done | PR #4 |
 | T0.8 Shell skeleton | Claude | in review | PR #6 |
 
