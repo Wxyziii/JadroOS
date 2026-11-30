@@ -9,6 +9,7 @@
 | [0005](0005-quickshell-shell.md) | accepted (spike pending) | Quickshell hosts the shell; window-list approach decided by T0.5 |
 | [0006](0006-phased-build-order.md) | accepted | Ten phases, desktop first, nothing dropped |
 | [0007](0007-language-policy.md) | accepted | QML for UI, C++ for KWin/Qt plugins, Rust for services from Phase 3 |
+| [0008](0008-application-decoration-and-web-apps.md) | accepted | KDecoration3 by default, verified opt-in app rules, browser-managed PWAs |
 
 ## Still open
 | Decision | Needed by |

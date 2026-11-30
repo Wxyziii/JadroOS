@@ -15,6 +15,14 @@ The installer can recognize many formats; it cannot execute every app. Provide p
 | dmg / app | inspect/extract only when lawful and supported | macOS binaries generally unsupported |
 | sh / binaries | explicit run | show source, no auto-execute or root |
 
+## Application window decorations and web apps
+
+JadroOS uses KDecoration3 for server-side decorations. Prefer each app's
+supported native title-bar setting. Verified KWin rules may be offered as
+opt-in, app-specific exceptions with a documented rollback (T4.9).
+Browser-managed PWAs are the preferred path for web-first apps (T6.9).
+See [ADR-0008](../decisions/0008-application-decoration-and-web-apps.md).
+
 ## Gaming Center
 Integrate installed Steam titles first; Proton version, compatibility metadata, gamepad, audio, shader cache, launch options and per-game profiles. Later add Heroic/Lutris and original macOS-inspired game library. Use MangoHud/Gamescope when compatible; overlays opt-in. FPS/frame time/CPU/GPU/VRAM and recording via upstream tools; instant replay consumes resources. Validate native and Proton titles individually; anti-cheat and DRM can be unsupported, never bypass them. Windows switch available from incompatible title, with reboot confirmation; no claim of automatically launching Windows game until helper tested.
 
