@@ -79,4 +79,4 @@ No admin rights, credentials or paid requests needed. More in the [development g
 
 ## Governance
 
-[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Agent rules](AGENTS.md) · [Licensing and assets](docs/engineering/licensing.md). No project license has been chosen yet (ticket T0.2); public visibility doesn't grant redistribution rights. Nothing is released before the licensing and security gates pass.
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Agent rules](AGENTS.md) · [Licensing and assets](docs/engineering/licensing.md). Original JadroOS software and project-authored documentation are licensed under [GNU GPL version 3 or (at your option) any later version](LICENSE) (`GPL-3.0-or-later`), unless explicitly stated otherwise. Third-party code and assets retain their own licenses; this notice does not grant rights to third-party materials or trademarks. Nothing is released before the licensing and security gates pass.
