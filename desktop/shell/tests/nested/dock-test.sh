@@ -120,6 +120,14 @@ read -r sx sy < <(xy systemsettings)
 inj move "$sx" "$sy" sleep 150 move $((sx + 2)) "$sy" sleep 400
 check "hovering an icon reports it" $([[ $(q "d['items'][d['hoveredIndex']]['key'] if d['hoveredIndex']>=0 else ''") == systemsettings ]]; echo $?) "hovered=$(q "d['hoveredIndex']") at $sx,$sy; icons: $(q "[(i['key'],i['x'],i['fromBottom']) for i in d['items']]")"
 shot 02-magnified
+layout=$(ipc dock state | python3 -c "
+import json,sys
+g=[r for r in json.load(sys.stdin)['geometry'] if r]
+overlap=any(a[0]+a[2] > b[0]+1 for a,b in zip(g, g[1:]))
+bottoms={a[1]+a[3] for a in g}
+grown=max(a[2] for a in g) > min(a[2] for a in g)
+print('ok' if grown and not overlap and max(bottoms)-min(bottoms) <= 1 else 'bad %s' % g)")
+check "magnified icons grow, don't overlap and share a baseline" $([[ $layout == ok ]]; echo $?) "$layout"
 park
 check "leaving the Dock ends hover" $([[ $(q "d['hoveredIndex']") == -1 ]]; echo $?)
 

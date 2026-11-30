@@ -73,6 +73,8 @@ PanelWindow { // qmllint disable uncreatable-type
         }
         width: implicitWidth
         height: implicitHeight
+        // Centered in a full-width window: the center is fixed.
+        centerSceneX: bar.width / 2
         items: bar.dockData.surfaceItems
         separatorIndex: bar.dockData.model.separatorIndex
         magnification: bar.dockData.magnification

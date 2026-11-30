@@ -11,6 +11,8 @@ Item {
         id: dock
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
+        // The test window's scene is this Item, which the Dock is centered in.
+        centerSceneX: parent.width / 2
     }
 
     readonly property var sampleItems: [
@@ -35,6 +37,7 @@ Item {
             dock.magnification = true
             mouseMove(dock.parent, 5, 5) // away from the dock
             Tokens.reduceMotion = true // sizes settle without animation
+            wait(30) // let the layout settle (polish) before tests read positions
         }
         function cleanup() {
             Tokens.reduceMotion = false
@@ -46,6 +49,8 @@ Item {
         }
 
         function test_restingLayout() {
+            tryCompare(slot(1), "size", Tokens.size.dockIcon, 1000)
+            wait(50)
             const panel = findChild(dock, "panel")
             compare(panel.height, Tokens.size.dockIcon + 2 * Tokens.spacing.xs)
             compare(panel.radius, Tokens.radius.xlarge)
@@ -84,6 +89,26 @@ Item {
             mouseMove(dock.parent, 5, 5)
             tryCompare(slot(1), "size", Tokens.size.dockIcon, 1000)
             verify(!label.visible)
+        }
+
+        function test_magnifiedIconsNeverOverlap() {
+            const target = slot(1)
+            const p = target.mapToItem(dock.parent, target.width / 2, target.height / 2)
+            mouseMove(dock.parent, p.x, p.y)
+            tryVerify(() => slot(1).size > Tokens.size.dockIcon + 20, 1000)
+            wait(50)
+            for (let i = 0; i + 1 < 3; i++) {
+                const a = slot(i).mapToItem(dock, 0, 0).x + slot(i).width
+                const b = slot(i + 1).mapToItem(dock, 0, 0).x
+                verify(a <= b + 0.5, `icon ${i} ends at ${a}, icon ${i + 1} starts at ${b}`)
+            }
+            for (let i = 0; i < 3; i++) {
+                const bottom = slot(i).mapToItem(dock, 0, 0).y + slot(i).height
+                fuzzyCompare(bottom, slot(0).mapToItem(dock, 0, 0).y + slot(0).height, 0.5, `icon ${i} shares the baseline`)
+            }
+            const panel = findChild(dock, "panel")
+            verify(slot(0).mapToItem(dock, 0, 0).x >= panel.x, "first icon inside the panel")
+            verify(slot(2).mapToItem(dock, 0, 0).x + slot(2).width <= panel.x + panel.width, "last icon inside the panel")
         }
 
         function test_magnificationOff() {

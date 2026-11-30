@@ -181,7 +181,15 @@ ShellRoot {
                 magnification: dockDataModel.magnification,
                 keyboardActive: d ? d.keyboardActive : false,
                 focusedIndex: d ? d.surface.currentIndex : -1,
-                hoveredIndex: d ? d.surface.hoveredIndex : -1
+                hoveredIndex: d ? d.surface.hoveredIndex : -1,
+                // Icon rectangles in the Dock's coordinates [x, y, width, height] (for tests).
+                geometry: d ? dockDataModel.model.items.map((i, n) => {
+                    const icon = d.surface.iconAt(n)
+                    if (!icon)
+                        return null
+                    const p = icon.mapToItem(d.surface, 0, 0)
+                    return [Math.round(p.x), Math.round(p.y), Math.round(icon.width), Math.round(icon.height)]
+                }) : []
             })
         }
     }

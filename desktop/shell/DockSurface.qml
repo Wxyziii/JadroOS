@@ -36,6 +36,8 @@ FocusScope {
     property int currentIndex: -1
 
     readonly property bool hovering: hover.hovered
+    // The Dock's center in scene (window) coordinates; set by the host (BottomBar centers it).
+    property real centerSceneX: width / 2
 
     implicitWidth: Math.max(panel.width, restingWidth)
     implicitHeight: panelHeight + headroom
@@ -85,9 +87,12 @@ FocusScope {
         enabled: dock.magnification
         baseSize: dock.base
         maxSize: dock.maxSize
-        // Pointer mapped to resting coordinates: offset from the panel's center, scaled.
+        // Pointer in resting coordinates: its offset from the Dock's center (which never moves,
+        // the Dock is centered in its window) applied to the resting layout. Deliberately not
+        // scaled by the current width: that would feed icon sizes back into the pointer position
+        // (a binding loop Qt breaks by freezing the layout; seen in the nested session).
         pointerX: !dock.hovering ? -1
-            : dock.restingWidth / 2 + (hover.point.position.x - dock.width / 2) * dock.restingWidth / Math.max(1, panel.width)
+            : dock.restingWidth / 2 + (hover.point.scenePosition.x - dock.centerSceneX)
     }
 
     HoverHandler {
@@ -149,12 +154,15 @@ FocusScope {
         }
     }
 
+    // Every slot is as tall as the largest icon, with its icon on the bottom edge, so icons
+    // share a baseline however much each one is magnified.
     component DockSlot: Row {
         id: slot
         required property var modelData
         required property int index
         property alias icon: dockItem
         spacing: 0
+        height: dock.maxSize
 
         Item {
             objectName: "separator"
