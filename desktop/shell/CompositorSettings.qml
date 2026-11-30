@@ -27,9 +27,8 @@ Item {
     readonly property string genie: "magiclamp"
     readonly property string jadro: "org.jadroos.minimize"
     readonly property string missionControl: "org.jadroos.missioncontrol"
-    // tokens.json motion.duration.window (Tokens.motion.window reads 0 while Reduce motion is
-    // on, and Magic Lamp is configured for when it's off). The nested test checks they match.
-    readonly property int genieDuration: 400
+    // The production launcher leaves explicit KWin minimize selections under user control.
+    readonly property bool manageMinimize: Quickshell.env("JADRO_MANAGE_MINIMIZE_EFFECT") !== "false"
 
     property bool ready: false
     onReduceMotionChanged: {
@@ -62,8 +61,6 @@ Item {
     property bool writePending: false
 
     function apply(writeFiles: bool) {
-        if (!manageMinimize)
-            return
         // A change while applying is applied when the current run finishes.
         if (applying) {
             writePending = writePending || writeFiles
@@ -74,27 +71,24 @@ Item {
         const use = on ? jadro : genie
         const other = on ? genie : jadro
         pendingValue = wanted()
-        pendingEffect = use
-        // The effects read ReduceMotion when they load or reload, so it's always written first.
+        pendingEffect = manageMinimize ? use : ""
         let list = [
-            writeConfig("Effect-org.jadroos.minimize", "ReduceMotion", "bool", on ? "true" : "false"),
-            writeConfig("Effect-org.jadroos.missioncontrol", "ReduceMotion", "bool", on ? "true" : "false")
-        ]
-        if (writeFiles) {
-            list = list.concat([
-                writeConfig("Plugins", other + "Enabled", false),
-                writeConfig("Plugins", use + "Enabled", true)
-            ])
-        }
-        steps = list.concat([
-            effectsCall("unloadEffect", "squash"),
-            effectsCall("unloadEffect", other),
-            // Unloading and loading again makes KWin read the effect's config afresh.
-            effectsCall("unloadEffect", use),
-            effectsCall("loadEffect", use),
-            // Mission Control (T2.5) cross-fades instead of moving windows.
+            writeConfig("Effect-org.jadroos.missioncontrol", "ReduceMotion", on),
             effectsCall("reconfigureEffect", missionControl)
-        ])
+        ]
+        if (manageMinimize) {
+            // The minimize effect reads its setting when it loads.
+            list.push(writeConfig("Effect-org.jadroos.minimize", "ReduceMotion", on))
+            if (writeFiles) {
+                list.push(writeConfig("Plugins", other + "Enabled", false),
+                          writeConfig("Plugins", use + "Enabled", true))
+            }
+            list.push(effectsCall("unloadEffect", "squash"),
+                      effectsCall("unloadEffect", other),
+                      effectsCall("unloadEffect", use),
+                      effectsCall("loadEffect", use))
+        }
+        steps = list
         next()
     }
     function next() {
