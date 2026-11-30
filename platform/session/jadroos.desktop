@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=JadroOS
+Comment=Start the JadroOS Wayland desktop
+Exec=/usr/local/bin/jadro-session
+TryExec=/usr/local/bin/jadro-session
