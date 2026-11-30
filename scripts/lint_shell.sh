@@ -11,4 +11,5 @@ fi
 
 # Quickshell's generated type metadata marks runtime-creatable PanelWindow
 # types as uncreatable. Keep that diagnostic visible at info severity.
-exec /usr/lib/qt6/bin/qmllint --max-warnings 0 --uncreatable-type info "${qml_files[@]}"
+exec /usr/lib/qt6/bin/qmllint --max-warnings 0 --uncreatable-type info \
+    -I "$repo_dir/desktop/design-system/qml" -I "$repo_dir/desktop/shell" "${qml_files[@]}"
