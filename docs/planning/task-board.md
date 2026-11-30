@@ -37,7 +37,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T1.3 Dock v1 | Claude | todo | |
 | T1.4 Window decoration | Claude | done | PR #11 |
 | T1.5 JadroOS session | Codex | done | PR #10 |
-| T1.6 Session defaults | Codex | in review | PR #15 |
+| T1.6 Session defaults | Codex | in review | PR #16 |
 
 ### Phase 2: Window management
 | Ticket | Owner | Status | PR |
