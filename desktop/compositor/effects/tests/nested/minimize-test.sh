@@ -202,7 +202,7 @@ screen_w=1024
 screen_h=768
 
 # Slow every animation down 20x (KDE's global animation speed, which the effect honors), so
-# screenshots catch it mid-way. Only for this test: the real duration is 200 ms.
+# screenshots catch it mid-way. Only for this test: the production duration is 400 ms.
 XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor 20
 DBUS_SESSION_BUS_ADDRESS=$bus qdbus6 org.kde.KWin /KWin org.kde.KWin.reconfigure >/dev/null
 effects() { DBUS_SESSION_BUS_ADDRESS=$bus qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.loadedEffects | tr '\n' ' '; }
@@ -216,8 +216,7 @@ window_ms=$(python3 -c "import json; print(json.load(open('$repo/desktop/design-
 lamp_ms=$(XDG_CONFIG_DIRS="$config_dirs" XDG_CONFIG_HOME="$session/config" kreadconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration)
 check "Magic Lamp runs for motion.duration.window" $([[ $lamp_ms == "$window_ms" ]]; echo $?) "kwinrc $lamp_ms, token $window_ms"
 # Magic Lamp uses a duration set in its config as is (KDE's animation speed doesn't scale it),
-# so the test slows it the same 20x through that setting. The shell writes the token's value
-# back when Reduce motion is turned off at the end.
+# so the test slows it the same 20x through that setting and restores it before switching back.
 XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration $((window_ms * 20))
 DBUS_SESSION_BUS_ADDRESS=$bus qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.reconfigureEffect magiclamp >/dev/null
 
@@ -386,6 +385,7 @@ print(0 if same and fading and rows[-1][0] == 0 else 1)") "$(xargs <<<"$frames")
 check "reduce motion: the window ends up hidden" $([[ $(minimized Notes) == true ]]; echo $?)
 set_minimized Notes false
 wait_frame 13-reduce-motion-back magenta "c > 0 and w == $bw" >/dev/null
+XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration "$window_ms"
 ipc appearance reduceMotion false >/dev/null
 for ((i = 0; i < 20; i++)); do [[ $(ipc appearance compositorReduceMotion) == false ]] && break; sleep 0.2; done
 check "turning reduce motion off reaches the effect's config" $([[ $(ipc appearance compositorReduceMotion) == false && $(effect_setting) == false ]]; echo $?) "kwinrc $(effect_setting)"

@@ -73,23 +73,29 @@ import path. These paths are scoped to the JadroOS process tree.
 The launcher exposes `desktop/compositor/effects/org.jadroos.minimize` as
 `kwin/effects/org.jadroos.minimize` in its temporary data directory. It is
 discovered by KWin as a KPackage. The directory is removed at session exit.
-The JadroOS defaults enable the effect and disable KWin's Squash and Magic Lamp.
-These three effects share KWin's exclusive minimize category.
+New profiles start with KWin's Magic Lamp at 400 ms. With Reduce Motion,
+Quickshell switches KWin to the JadroOS 150 ms cross-fade. The Dock publishes
+the target icon geometry to KWin for both pinned and running apps. Magic
+Lamp uses the pointer when there is no Dock target. Squash, Magic Lamp and
+the JadroOS effect share KWin's exclusive minimize category.
 
-Older JadroOS profiles adopt these three defaults on the next login if they
-have no explicit JadroOS minimize selection and neither competing effect is
-explicitly enabled. Explicit selections remain in place. To change your
-selection, log out of JadroOS and edit only the relevant entries in the
-JadroOS profile's `[Plugins]` group. Use one minimize effect at a time.
-When upgrading an installed session, copy the effect package before logging
-in with the updated launcher.
+The installer migrates profiles with no minimize selection or the exact
+three-key Scale preset shipped in PR #32, provided there is no custom
+Magic Lamp duration or explicit management setting. These profiles get
+`[JadroOS] ManageMinimizeEffect=true`. The old defaults contain no marker, so
+an intentional choice identical to the old preset is indistinguishable.
+To keep that choice, set `ManageMinimizeEffect=false` in the JadroOS profile
+before its first upgraded login. Existing partial selections, custom timing
+and explicit opt-outs remain user-managed. To customize a managed profile,
+log out and set `ManageMinimizeEffect=false` before editing KWin's effect keys.
 
-KWin and Quickshell share the JadroOS profile. The shell writes its saved
-Reduce Motion preference to `[Effect-org.jadroos.minimize] ReduceMotion`
-with `kwriteconfig6` and uses `dbus-send` on the session bus to request an
-effect reload. Arch's `kconfig` supplies the read/write tools, `dbus`
-supplies `dbus-send`, and `util-linux` supplies the profile install lock
-(`flock`). The stock Plasma profile and its effect discovery remain separate.
+KWin and Quickshell share the JadroOS profile. In managed profiles the shell
+writes its Reduce Motion choice with `kwriteconfig6`, then uses the private
+session's D-Bus connection to unload competing effects before loading the
+selected one. It leaves the configured Magic Lamp duration alone. Arch's
+`kconfig` supplies the read/write tools, `dbus` supplies `dbus-send`, and
+`util-linux` supplies the profile install lock (`flock`). Stock Plasma
+uses its own config and does not inherit the JadroOS package path.
 
 ## Manual installation in the dev VM
 
@@ -137,12 +143,43 @@ KWin can use Breeze if the custom module is unavailable, for example before
 the user installs it or after an incompatible KWin update. Rebuild the module
 against the installed KDecoration3 version after ABI changes.
 
-At the login screen, choose **JadroOS**. Check that the wallpaper and both
-bars appear and a standard test window has the traffic-light decoration.
-Use Alt+Tab with two windows to check window switching. The shell appearance
-setting changes the wallpaper and bars. The decoration follows each client's
-KDE palette. To end the dev session from a terminal or a second virtual console
-as the same user, run:
+### Phase 1 display-manager acceptance
+
+Capture the commit and the stock Plasma configuration checksums before
+logging out. Repeat the checksum command after the fallback login.
+
+```bash
+git rev-parse HEAD
+sha256sum -- "${XDG_CONFIG_HOME:-$HOME/.config}/"{kwinrc,kglobalshortcutsrc}
+```
+
+1. At the login screen choose **JadroOS**. Verify the wallpaper and clock.
+   Launch a pinned app from the Dock, verify its running dot, then switch
+   to another app and use the Dock to focus the first app. Check the menu
+   bar's focused-app name and the About, Hide and Quit fallback menu.
+2. In the JadroOS desktop, verify that the session is Wayland and the
+   expected services are active. Check the green, amber and red buttons
+   on a standard server-decorated window in light and dark KDE palettes.
+   Use a supported Qt client and exercise maximize/restore, minimize and
+   close. Capture screenshots for the checklist.
+3. Use the keyboard focus commands below and verify visible focus while
+   moving with the arrow keys. Toggle reduced motion. Check that minimize
+   fades in place, the Dock avoids the launching pulse, and the wallpaper
+   appearance changes without a fade. Restore the previous setting.
+4. End JadroOS using the command below. Verify that the login screen
+   returns, select **Plasma (Wayland)**, and verify Plasma starts with its
+   settings intact.
+
+```bash
+loginctl show-session "$XDG_SESSION_ID" -p Type -p Desktop -p State
+systemctl --user is-active plasma-kactivitymanagerd.service plasma-kded6.service \
+    plasma-polkit-agent.service plasma-xdg-desktop-portal-kde.service xdg-desktop-portal.service
+quickshell ipc --path /usr/local/share/jadroos/desktop/shell/shell.qml call menubar focus
+quickshell ipc --path /usr/local/share/jadroos/desktop/shell/shell.qml call dock focus
+quickshell ipc --path /usr/local/share/jadroos/desktop/shell/shell.qml call appearance reduceMotion true
+```
+
+To end JadroOS from a terminal or a second virtual console as the same user:
 
 ```bash
 quickshell kill --any-display --path /usr/local/share/jadroos/desktop/shell/shell.qml
@@ -185,11 +222,12 @@ KWin rendering backend, refresh rate, output scale and global animation-speed
 setting. With KDE animation speed at its default, capture repeated minimize
 and restore cycles at the display's native refresh rate. Measure elapsed
 time and frame pacing or dropped frames from a compositor trace or a
-high-frame-rate recording. Compare with the 200 ms motion and 150 ms
-reduced-motion cross-fade targets. Repeat under normal desktop activity and
+high-frame-rate recording. Compare with the 400 ms Magic Lamp and 150 ms
+reduced-motion cross-fade targets. Magic Lamp uses its configured duration
+directly. Repeat under normal desktop activity and
 report sample count and supported GPU measurements.
 
-Check reversal mid-animation, animations disabled, pinned and running app
+Check reversal mid-animation, reduced motion, pinned and running app
 targets, a window with no Dock icon, and multi-output/fractional-scale
 placement. Verify that stock Plasma still logs in after JadroOS ends.
 Nested screenshots exercise behavior in the dev VM, where frame delivery

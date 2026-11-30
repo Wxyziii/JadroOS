@@ -31,6 +31,16 @@ export XDG_CONFIG_HOME="$scratch/config" XDG_STATE_HOME="$scratch/state" XDG_DAT
 printf 'Plasma profile sentinel\n' > "$XDG_CONFIG_HOME/kwinrc"
 printf 'Plasma shortcut sentinel\n' > "$XDG_CONFIG_HOME/kglobalshortcutsrc"
 stock_hashes=$(sha256sum -- "$XDG_CONFIG_HOME/"{kwinrc,kglobalshortcutsrc})
+custom_minimize=${JADRO_TEST_CUSTOM_MINIMIZE:-0}
+if [[ $custom_minimize == 1 ]]; then
+    mkdir -- "$XDG_CONFIG_HOME/jadroos"
+    custom_kwinrc="$XDG_CONFIG_HOME/jadroos/kwinrc"
+    cp -- "$repo/platform/session/defaults/kwinrc" "$custom_kwinrc"
+    kwriteconfig6 --file "$custom_kwinrc" --group JadroOS --key ManageMinimizeEffect false
+    kwriteconfig6 --file "$custom_kwinrc" --group Plugins --key magiclampEnabled false
+    kwriteconfig6 --file "$custom_kwinrc" --group Plugins --key squashEnabled true
+    kwriteconfig6 --file "$custom_kwinrc" --group Effect-magiclamp --key AnimationDuration 725
+fi
 if [[ -n ${JADRO_DECORATION_BUILD:-} ]]; then
     cmake --install "$JADRO_DECORATION_BUILD" --prefix "$XDG_DATA_HOME/jadroos"
 fi
@@ -106,26 +116,61 @@ export DBUS_SESSION_BUS_ADDRESS="$bus" WAYLAND_DISPLAY="$scratch/wayland"
 effect_loaded() {
     qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.isEffectLoaded "$1"
 }
-[[ $(effect_loaded org.jadroos.minimize) == true ]]
-[[ $(effect_loaded squash) == false && $(effect_loaded magiclamp) == false ]]
+expect_effect() {
+    local selected=$1 effect
+    for effect in magiclamp org.jadroos.minimize squash; do
+        if [[ $effect == "$selected" ]]; then
+            [[ $(effect_loaded "$effect") == true ]] || return 1
+        else
+            [[ $(effect_loaded "$effect") == false ]] || return 1
+        fi
+    done
+}
 
 appearance() {
     quickshell --path "$repo/desktop/shell/shell.qml" ipc call appearance "$@"
 }
-for reduced in true false; do
-    appearance reduceMotion "$reduced" >/dev/null
+config_value() {
+    kreadconfig6 --file "$profile/kwinrc" --group "$1" --key "$2" --default unset
+}
+if [[ $custom_minimize == 1 ]]; then
+    expect_effect squash
+    appearance reduceMotion true >/dev/null
     for ((attempt = 0; attempt < 30; attempt++)); do
-        [[ $(appearance compositorReduceMotion) != "$reduced" ]] || break
+        rg -q '"reduceMotion"\s*:\s*true' "$XDG_STATE_HOME" && break
         sleep 0.1
     done
-    [[ $(appearance compositorReduceMotion) == "$reduced" ]]
-    [[ $(kreadconfig6 --file "$profile/kwinrc" --group Effect-org.jadroos.minimize \
-        --key ReduceMotion) == "$reduced" ]]
-done
-busctl --address="$bus" call org.kde.KWin /Effects org.kde.kwin.Effects \
-    reconfigureEffect s org.jadroos.minimize
-[[ $(effect_loaded org.jadroos.minimize) == true ]]
-printf 'JadroOS Minimize-to-Dock is loaded without Squash or Magic Lamp. Reduced motion reached the shared KWin profile.\n'
+    rg -q '"reduceMotion"\s*:\s*true' "$XDG_STATE_HOME"
+    [[ $(appearance minimizeEffect) == '' ]]
+    expect_effect squash
+    [[ $(config_value Plugins squashEnabled) == true ]]
+    [[ $(config_value Effect-magiclamp AnimationDuration) == 725 ]]
+    [[ $(config_value Effect-org.jadroos.minimize ReduceMotion) == unset ]]
+    printf 'Explicit Squash selection and custom timing survived the shell appearance change.\n'
+else
+    for ((attempt = 0; attempt < 60; attempt++)); do
+        [[ $(appearance minimizeEffect) != magiclamp ]] || break
+        sleep 0.1
+    done
+    [[ $(appearance minimizeEffect) == magiclamp ]]
+    expect_effect magiclamp
+    [[ $(config_value Effect-magiclamp AnimationDuration) == 400 ]]
+    for reduced in true false; do
+        selected=magiclamp
+        [[ $reduced == false ]] || selected=org.jadroos.minimize
+        appearance reduceMotion "$reduced" >/dev/null
+        for ((attempt = 0; attempt < 60; attempt++)); do
+            [[ $(appearance compositorReduceMotion) != "$reduced" ]] || break
+            sleep 0.1
+        done
+        [[ $(appearance compositorReduceMotion) == "$reduced" ]]
+        [[ $(config_value Effect-org.jadroos.minimize ReduceMotion) == "$reduced" ]]
+        [[ $(config_value Plugins "$selected"Enabled) == true ]]
+        expect_effect "$selected"
+    done
+    [[ $(config_value Effect-magiclamp AnimationDuration) == 400 ]]
+    printf 'Magic Lamp (400 ms) and the reduced-motion effect load exclusively both ways.\n'
+fi
 desktop_property() {
     qdbus6 org.kde.KWin /VirtualDesktopManager "org.kde.KWin.VirtualDesktopManager.$1"
 }
