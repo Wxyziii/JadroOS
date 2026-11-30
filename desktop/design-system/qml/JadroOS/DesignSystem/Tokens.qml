@@ -117,6 +117,7 @@ QtObject {
         required property int fast
         required property int normal
         required property int slow
+        required property int window
         // Cubic bezier curves for easing.type: Easing.BezierSpline
         required property list<real> standard
         required property list<real> decelerate
@@ -151,6 +152,7 @@ QtObject {
         fast: root.reduceMotion ? 0 : 150
         normal: root.reduceMotion ? 0 : 200
         slow: root.reduceMotion ? 0 : 250
+        window: root.reduceMotion ? 0 : 400
         standard: [0.25, 0.1, 0.25, 1, 1, 1]
         decelerate: [0, 0, 0.2, 1, 1, 1]
         accelerate: [0.4, 0, 1, 1, 1, 1]

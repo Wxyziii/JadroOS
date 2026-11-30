@@ -97,7 +97,7 @@ TestCase {
     // --- Tests ------------------------------------------------------------------------------
     function test_durationsMatchTokens() {
         const kwin = load()
-        compare(kwin.script.moveDuration, tokens.motion.duration.normal)
+        compare(kwin.script.moveDuration, tokens.motion.duration.window)
         compare(kwin.script.fadeDuration, tokens.motion.duration.fast)
         compare(kwin.script.fallbackIconSize, tokens.size.dockIcon)
     }
@@ -114,7 +114,7 @@ TestCase {
         compare(kwin.animations.length, 1)
         const m = call(kwin, 0)
         compare(m.window, w)
-        compare(m.duration, tokens.motion.duration.normal)
+        compare(m.duration, tokens.motion.duration.window)
         compare(m.keepAlive, false)
         // Starts moving at once (no slow ease-in), no delay.
         compare(m.curve, kwin.QEasingCurve.OutCubic)
@@ -240,7 +240,7 @@ TestCase {
         const w = makeWindow(icon)
         const kwin = load({ windows: [w], timeFactor: 4 })
         setMinimized(w, true)
-        compare(call(kwin, 0).duration, 4 * tokens.motion.duration.normal)
+        compare(call(kwin, 0).duration, 4 * tokens.motion.duration.window)
     }
 
     function test_restoreDuringMinimizeReverses() {
