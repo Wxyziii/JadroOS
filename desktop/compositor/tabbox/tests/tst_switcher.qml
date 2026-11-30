@@ -166,9 +166,11 @@ Item {
 
         function test_noWindows() {
             windows.clear()
-            wait(10)
+            tryCompare(view, "count", 0)
             verify(findChild(view, "empty").visible)
             verify(!findChild(view, "grid").visible)
+            // Ignore selection signals from pointer or layout events while the model emptied.
+            selected.clear()
             view.select(1) // must not throw or emit
             compare(selected.count, 0)
         }

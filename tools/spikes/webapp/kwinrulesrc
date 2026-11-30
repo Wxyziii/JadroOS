@@ -1,0 +1,11 @@
+[General]
+count=1
+rules=1
+
+[1]
+Description=Research only: request a frame for the Qt fixture
+wmclass=(^|[.])qml$
+wmclassmatch=3
+wmclasscomplete=false
+noborder=false
+noborderrule=2

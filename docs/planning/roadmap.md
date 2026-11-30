@@ -147,12 +147,14 @@ flowchart LR
 | T4.6 | Claude | T1.4 | Glass material: KWin blur/tint effect for shell surfaces, solid fallback, frame-time measurements |
 | T4.7 | Codex | T0.7 | Theme generator: tokens to Kvantum (Qt apps), GTK3 theme and GTK4 color CSS |
 | T4.8 | Claude | T4.7 | Theme content: Qt/GTK styling, original icon set (start with core apps), cursor, sounds |
+| T4.9 | Codex | T1.4, Phase 2 gate | Document supported native title-bar settings for Qt, GTK and Electron apps. Offer verified, reversible opt-in KWin rules scoped to specific app identities and tested versions ([ADR-0008](../decisions/0008-application-decoration-and-web-apps.md)). |
 
 **Exit gate**
 - [ ] Session used for a full working day in the dev VM without falling back to Plasma; issues filed
 - [ ] Glass works with the solid fallback in the VM; frame-time measurement method ready for T5.7
 - [ ] Global menu works for Qt, GTK3 and LibreOffice; fallback menu for the rest
 - [ ] A11Y-01 checks for all Phase 1–4 surfaces
+- [ ] T4.9: Record separate Wayland and XWayland results for representative Qt, GTK and Electron apps, including duplicate headers, resize, snap, Alt+Tab, keyboard and pointer controls, light/dark, and fractional scaling. Each offered rule has a screenshot, an exercised rollback, and evidence that the stock Plasma fallback is unaffected.
 
 ---
 
@@ -191,11 +193,15 @@ flowchart LR
 | T6.6 | Claude + Codex | T6.1 | App Center basics: pacman, Flatpak, AppImage (APP-01 part 1) |
 | T6.7 | Codex (Claude cross-reviews) | T6.2, T4.2 | Remote access host: Tailscale setup and sign-in, `jadro-remote` service, KRdp over the tailnet only, firewall rules, connection log; answers the unattended-access and after-reboot questions ([remote-access.md](../architecture/remote-access.md)) (REM-01) |
 | T6.8 | Claude | T6.7 | Settings → Remote Access pane, menu bar remote session indicator with Disconnect, and the Remote app ("Connect to…" other tailnet devices) (REM-01, REM-02) |
+| T6.9 | Codex + Claude | T4.2, T4.9, T5.7, T6.6 | Browser-managed web app catalog: supported browsers own install, open and uninstall. Integrate browser-created desktop IDs with Dock pin/relaunch and task switching. Provide ordinary browser fallback and record compatibility per app ([ADR-0008](../decisions/0008-application-decoration-and-web-apps.md)). |
 
 **Exit gate**
 - [ ] FS-01 and SYS-01 core acceptance pass
 - [ ] REM-01 and REM-02: remote control works from another device over Tailscale only; ports closed on every other interface; indicator and Disconnect work
 - [ ] All apps keyboard-accessible, light/dark, included in the ISO
+- [ ] T6.9: With owner-provisioned accounts, record supported, unsupported, or blocked results per app for Discord, Spotify, WhatsApp, Microsoft Teams, YouTube, Notion, and Gmail. Check sign-in, session persistence after relaunch, sign-out, logged-out fallback, external links, install/uninstall, independent window identity, and Dock pin/relaunch.
+- [ ] T6.9: Check notifications and camera/microphone permissions, including grant, denial and revocation. Verify Wayland screen sharing through the PipeWire portal, including source selection, cancellation and stopping an active share, where the site offers it.
+- [ ] T6.9: On physical hardware, record GPU/driver, browser version, acceleration and hardware decode evidence, playback performance, and ordinary and DRM-protected playback through supported browser facilities. Exercise keyboard operation, visible focus, screen-reader announcements and zoom on representative authenticated flows. Record limitations with evidence and leave unverified checks open.
 
 ---
 

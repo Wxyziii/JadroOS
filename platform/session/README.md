@@ -20,7 +20,7 @@ its normal configuration directory.
 The profile starts with four workspaces in one row, click-to-focus, smart placement, and
 KWin's Wayland compositor. Blur and wobbly windows are off. Window switching
 uses most-recent order and includes individual windows from the same app.
-KWin supplies the built-in switcher until T2.1 adds the JadroOS UI.
+The JadroOS switcher and edge-drag outline load inside KWin.
 
 | Shortcut | Default |
 |---|---|
@@ -47,6 +47,25 @@ The installer rejects a symlink at the profile directory or at either config
 file. If a config error blocks login, use Plasma or a virtual console to move
 the conflicting entry aside before retrying.
 
+### Adopt the switcher and outline in an existing JadroOS profile
+
+After updating the runtime files below, log out of JadroOS. The installer
+preserves the entire existing profile. To opt into these visuals, back up
+that profile's `kwinrc`, then update only the three affected keys:
+
+```bash
+profile=$(platform/session/install-defaults)
+backup=$(mktemp -- "$profile/kwinrc.before-switcher.XXXXXXXX")
+cp -- "$profile/kwinrc" "$backup"
+kwriteconfig6 --file "$profile/kwinrc" --group TabBox --key LayoutName org.jadroos.switcher
+kwriteconfig6 --file "$profile/kwinrc" --group TabBox --key HighlightWindows --type bool false
+kwriteconfig6 --file "$profile/kwinrc" --group Outline --key QmlPath kwin/outline/jadroos/outline.qml
+```
+
+The launcher exposes both assets through a temporary, session-local
+`XDG_DATA_DIRS` entry. KWin and Quickshell both inherit the design-token QML
+import path. These paths are scoped to the JadroOS process tree.
+
 ## Manual installation in the dev VM
 
 Log out of other graphical sessions for the same user before selecting JadroOS.
@@ -65,9 +84,11 @@ Install a root-owned copy of the runtime files for the system-wide login entry.
 Use the same checkout to update the launcher and QML together.
 
 ```bash
-sudo install -d -m 0755 /usr/local/share/jadroos/desktop \
+sudo install -d -m 0755 /usr/local/share/jadroos/desktop/compositor/{tabbox,outline} \
     /usr/local/share/jadroos/platform/session/defaults /usr/local/bin
 sudo cp -R --no-preserve=ownership,mode desktop/shell desktop/design-system /usr/local/share/jadroos/desktop/
+sudo cp -R --no-preserve=ownership,mode desktop/compositor/tabbox/org.jadroos.switcher /usr/local/share/jadroos/desktop/compositor/tabbox/
+sudo install -m 0644 desktop/compositor/outline/{outline.qml,OutlineView.qml} /usr/local/share/jadroos/desktop/compositor/outline/
 sudo install -m 0755 platform/session/{jadro-session,install-defaults} /usr/local/share/jadroos/platform/session/
 sudo install -m 0644 platform/session/defaults/{kwinrc,kglobalshortcutsrc} /usr/local/share/jadroos/platform/session/defaults/
 sudo ln -sfn /usr/local/share/jadroos/platform/session/jadro-session /usr/local/bin/jadro-session

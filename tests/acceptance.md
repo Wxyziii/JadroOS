@@ -11,7 +11,7 @@ Manual checks that back each phase's exit gate in the [roadmap](../docs/planning
 - [ ] "JadroOS" session starts from the login screen in the dev VM; Plasma session still works
 - [ ] Menu bar shows the focused app's name and the clock; fallback menu (About, Hide, Quit) works
 - [ ] Dock launches pinned apps, shows running dots, focuses running apps
-- [ ] Every window has traffic-light buttons; close/minimize/maximize work; light and dark
+- [ ] A standard server-decorated window has traffic-light buttons; close/minimize/maximize work in light and dark
 - [ ] Keyboard focus visible in menu bar and Dock; reduced motion respected
 
 ## Phase 2: Window management
@@ -54,6 +54,16 @@ for the automated startup and shortcut subset.
 - [ ] Glass solid fallback and reduced transparency work in the dev VM
 - [ ] A full working day in the dev VM session without falling back to Plasma
 
+### Native application decorations (T4.9)
+
+Use unmodified Qt, GTK and Electron apps. Record the app version, window
+identity, KWin version, Wayland/XWayland backend, and output scale. Start
+with the app's native title-bar settings.
+
+- [ ] Compare default and opt-in behavior for each proposed rule. Check for duplicate headers and confirm the rule only matches the intended app and window types.
+- [ ] Verify close, minimize, maximize and restore with keyboard and pointer, drag-resize, edge snapping and individual-window Alt+Tab. Check visible focus and light/dark at normal and fractional scaling.
+- [ ] Capture the rule result, disable the rule and confirm the original behavior returns. Verify saved JadroOS settings and the stock Plasma fallback stay intact.
+
 ## Phase 5: Distro platform
 - [ ] All packages build in clean chroots; repo signed
 - [ ] Live ISO boots in UEFI QEMU to the JadroOS desktop (automated screenshot check)
@@ -68,6 +78,21 @@ for the automated startup and shortcut subset.
 - [ ] Remote connection needs the remote password; attended mode asks the person at the PC; indicator and Disconnect work; start/end notifications and log entry
 - [ ] Remote user reaching the lock screen must enter the password; agents cannot enable remote access
 - [ ] Remote app lists tailnet devices and connects to another PC
+
+### Browser-managed web applications (T6.9)
+
+Test Discord, Spotify, WhatsApp, Microsoft Teams, YouTube, Notion and Gmail
+through supported browsers with owner-provisioned test accounts and data.
+Include the regular browser as a comparison. Record the browser build,
+app, desktop ID and outcome per feature. Use supported, unsupported, or
+blocked with the reason and evidence. Keep untested features open.
+
+- [ ] Install through the browser. Verify separate Dock and Alt+Tab identity, pin/relaunch, external links, ordinary browser fallback, and uninstall.
+- [ ] Follow the vendor's sign-in flow, restart the app and browser, verify the session persists, sign out, and verify logged-out fallback. Keep account details and session material out of evidence.
+- [ ] Trigger a notification, verify its attribution and activation, then revoke the site's notification permission. Test camera and microphone grant, denial and revocation independently. Check device selection and release after use.
+- [ ] Use the Wayland portal for screen sharing. Verify window/display selection, cancel or denial, the active sharing indicator, stopping the share, and release of the selected source.
+- [ ] On physical hardware, record the GPU, driver, browser acceleration and decode diagnostics, sample video resolution/frame rate and dropped frames. Compare ordinary and DRM-protected playback through the browser's supported setup.
+- [ ] Exercise the installed app and browser fallback with keyboard only, visible focus, a screen reader, and browser zoom. Include sign-in and a representative authenticated task.
 
 ## Phase 7: Native AI and agents
 - [ ] Provider terms and eligibility verified with a test account; no secrets in logs; logout/revoke works
