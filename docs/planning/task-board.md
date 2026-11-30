@@ -12,7 +12,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | Who | Next ticket(s) | Notes |
 |---|---|---|
 | Owner | T0.2 license | Foundation and dev VM are ready |
-| Codex | T2.2 | KWin snap layouts and group restore |
+| Codex | T2.6 | Workspace defaults and window regression checklist |
 | Claude | T1.2 and T1.3 | Shell skeleton and window-list spike are done |
 
 ## Status
@@ -44,11 +44,11 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | Ticket | Owner | Status | PR |
 |---|---|---|---|
 | T2.1 Alt+Tab switcher | Claude | todo | |
-| T2.2 Snap KWin script | Codex | in review | PR #19 |
+| T2.2 Snap KWin script | Codex | done | PR #19 |
 | T2.3 Snap layout popup | Claude | todo | |
 | T2.4 Minimize-to-Dock | Claude | todo | |
 | T2.5 Mission Control | Claude | todo | |
-| T2.6 Workspace defaults + regression checklist | Codex | todo | |
+| T2.6 Workspace defaults + regression checklist | Codex | in review | PR #20 |
 
 ### Phase 3: Spotlight + AI handoff
 | Ticket | Owner | Status | PR |

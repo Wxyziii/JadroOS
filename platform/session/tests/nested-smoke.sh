@@ -61,7 +61,7 @@ if "$repo/platform/session/jadro-session" > "$scratch/guard.log" 2>&1; then
 fi
 rg -q 'Log out of the current desktop' "$scratch/guard.log"
 
-PATH="$scratch/bin:$PATH" timeout --kill-after=5s 45s dbus-run-session -- \
+QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES=kwin_scripting=true PATH="$scratch/bin:$PATH" timeout --kill-after=5s 45s dbus-run-session -- \
     env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET -u DISPLAY "$repo/platform/session/jadro-session" \
     > "$scratch/session.log" 2>&1 &
 launcher=$!
@@ -90,6 +90,10 @@ name_owner() {
 profile="$XDG_CONFIG_HOME/jadroos"
 [[ -f $profile/kwinrc && -f $profile/kglobalshortcutsrc ]]
 export DBUS_SESSION_BUS_ADDRESS="$bus" WAYLAND_DISPLAY="$scratch/wayland"
+desktop_property() {
+    qdbus6 org.kde.KWin /VirtualDesktopManager "org.kde.KWin.VirtualDesktopManager.$1"
+}
+[[ $(desktop_property count) == 4 && $(desktop_property rows) == 1 ]]
 support=$(qdbus6 org.kde.KWin /KWin org.kde.KWin.supportInformation)
 printf '%s\n' "$support" | rg -i '^Plugin:|focusPolicy:|placement:|Compositing is'
 [[ $support == *"focusPolicy: ClickToFocus"* && $support == *"placement: 4"* ]]
@@ -112,7 +116,7 @@ with open(sys.argv[1]) as stream:
     data = json.load(stream)
 bindings = {row[0]: row[6] for row in data["data"][0]}
 # Qt::KeyboardModifier and Qt::Key values from KGlobalAccel's D-Bus response.
-shift, alt, meta = 0x02000000, 0x08000000, 0x10000000
+shift, ctrl, alt, meta = 0x02000000, 0x04000000, 0x08000000, 0x10000000
 tab, f3, f4, page_up, page_down = 0x01000001, 0x01000032, 0x01000033, 0x01000016, 0x01000017
 expected = {
     "Walk Through Windows": alt | tab,
@@ -121,6 +125,9 @@ expected = {
     "Window Maximize": meta | page_up,
     "Window Minimize": meta | page_down,
     "Window Operations Menu": alt | f3,
+    "Overview": meta | ord("W"),
+    **{f"Switch to Desktop {n}": ctrl | (0x0100002F + n) for n in range(1, 5)},
+    **{f"Window to Desktop {n}": ctrl | shift | (0x0100002F + n) for n in range(1, 5)},
 }
 for action, key in expected.items():
     assert bindings.get(action) == [key], (action, bindings.get(action))
@@ -128,7 +135,7 @@ assert all((alt | 0x20) not in keys for keys in bindings.values())
 with open(sys.argv[2]) as stream:
     runner = {row[0]: row[6] for row in json.load(stream)["data"][0]}
 assert runner["_launch"] == [alt | 0x01000031], runner
-print("KWin registered all six expected shortcuts. KRunner retains Alt+F2 and releases Alt+Space.")
+print("KWin registered all fifteen expected shortcuts. KRunner retains Alt+F2 and releases Alt+Space.")
 PYSHORTCUTS
     sleep 0.5
     [[ $(quickshell --path "$repo/desktop/shell/shell.qml" ipc call appearance set light) == 'light (light)' ]]
@@ -144,6 +151,53 @@ if [[ -n ${2:-} ]]; then
     sleep 0.5
     "$repo/tools/screenshot-nested.sh" "$scratch" "$2"
     rg -l '"mode"\s*:\s*"dark"' "$XDG_STATE_HOME"
+fi
+if [[ -n ${JADRO_DECORATION_BUILD:-} ]]; then
+    shortcut() {
+        qdbus6 org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component.invokeShortcut "$1"
+    }
+    first=$(desktop_property current)
+    shortcut "Window to Desktop 3"
+    shortcut "Switch to Desktop 3"
+    third=$(desktop_property current)
+    [[ $first != "$third" ]]
+    cat > "$scratch/workspace-check.js" <<'JSWORKSPACE'
+const window = workspace.windowList().find(window => window.caption === "JadroOS session defaults");
+assertTrue(!!window && window.desktops.length === 1);
+assertEquals(workspace.currentDesktop.id, window.desktops[0].id);
+print("JADRO WORKSPACE PASS");
+JSWORKSPACE
+    qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript \
+        "$scratch/workspace-check.js" jadro-workspace-test >/dev/null
+    qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.start
+    for ((attempt = 0; attempt < 30; attempt++)); do
+        rg -q 'JADRO WORKSPACE PASS' "$scratch/session.log" && break
+        sleep 0.1
+    done
+    if ! rg -q 'JADRO WORKSPACE PASS' "$scratch/session.log"; then
+        cat -- "$scratch/session.log" >&2
+        exit 1
+    fi
+    shortcut "Switch to Desktop 1"
+    [[ $(desktop_property current) == "$first" ]]
+    active_effects() {
+        qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.activeEffects
+    }
+    for ((attempt = 0; attempt < 30; attempt++)); do
+        active_effects | rg -qx slide || break
+        sleep 0.1
+    done
+    shortcut Overview
+    for ((attempt = 0; attempt < 30; attempt++)); do
+        active_effects | rg -qx overview && break
+        sleep 0.1
+    done
+    active_effects | rg -qx overview
+    if [[ -n ${3:-} ]]; then
+        "$repo/tools/screenshot-nested.sh" "$scratch" "$3"
+    fi
+    shortcut Overview
+    printf 'Four workspaces in one row, switching, moving a window, and opening Overview passed.\n'
 fi
 WAYLAND_DISPLAY="$scratch/wayland" quickshell kill --path "$repo/desktop/shell/shell.qml"
 wait "$launcher"

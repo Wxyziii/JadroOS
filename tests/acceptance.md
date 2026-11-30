@@ -19,6 +19,26 @@ Manual checks that back each phase's exit gate in the [roadmap](../docs/planning
 - [ ] Snapping by edge drag, keyboard, and the green-button layout popup
 - [ ] Minimize-to-Dock animation; Mission Control by keyboard and touchpad; windows dragged between workspaces
 
+### Window-management regression checks (T2.6)
+
+Use a fresh JadroOS profile in the Arch Wayland dev VM. Use two windows
+from one app and a third window from another app. Record the commit, window
+titles, output layout/scale, and actual result for each check. Keep checks
+pending if their feature has not landed.
+
+| Check | Steps and expected result | Evidence |
+|---|---|---|
+| Workspace defaults | Start JadroOS and open Overview with Meta+W. Verify four workspaces in one row. Press Ctrl+F1 through Ctrl+F4 and confirm each workspace is selected. | Screenshot of Overview and shortcut or workspace-state log |
+| Move a window | Focus a window on workspace 1, use Ctrl+Shift+F3, and switch to workspace 3 with Ctrl+F3. The window is present on 3 and absent on 1. Repeat with a different target. | Window/workspace IDs or screenshots before and after |
+| Individual-window MRU | Focus all three windows in a known order. Alt+Tab walks the recent individual windows, including both windows of the same app. Shift reverses the order. Escape restores the original focus; typing in the focused client still works. | Activation order and Escape result |
+| Snap and restore | Drag to an output edge, quick-tile with Meta+Arrow, and use a quarter and third shortcut from [JadroOS Snap](../desktop/compositor/scripts/snap/README.md). Keep windows inside the work area. Save with Meta+Alt+S, move/minimize the windows, and restore with Meta+Alt+R. Close one member and repeat. | Geometry, focus, and screenshot |
+| Scope and dimensions | Repeat snap/group checks on another workspace and output, including fractional scaling if available. A restore must not pull in windows moved to another workspace/output. Check that snap bounds respect the panel and Dock. | Output geometry and window positions |
+| Overview and popup integration | After T2.3 and T2.5 land, use the green-button popup to snap a window, open Mission Control by keyboard and touchpad, and drag a window between workspaces. After T2.4, minimize a window and restore it from the Dock. | Screenshot or trace per input path |
+| Plasma fallback and user overrides | Reinstall defaults with an existing JadroOS profile and confirm custom workspace names/count and keybindings are preserved. Log out and verify Plasma still uses its original workspace settings and bindings. | Before/after checksums and login result |
+
+Run [the nested session smoke check](../platform/session/README.md#nested-smoke-check)
+for the automated startup and shortcut subset.
+
 ## Phase 3: Spotlight + AI handoff
 - [ ] Alt+Space opens Spotlight on General every time; keyboard-only operation; screen-reader labels
 - [ ] Exact app names rank first; stale queries cancelled; typing makes no network request
