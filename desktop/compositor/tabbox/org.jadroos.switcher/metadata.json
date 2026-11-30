@@ -1,0 +1,9 @@
+{
+    "KPackageStructure": "KWin/WindowSwitcher",
+    "KPlugin": {
+        "Description": "JadroOS window switcher: every window in most-recent order with live previews",
+        "Id": "org.jadroos.switcher",
+        "Name": "JadroOS"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

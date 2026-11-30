@@ -4,7 +4,8 @@
 //   WAYLAND_DISPLAY=<session>/wayland jadro-fake-input move 300 220 sleep 300 click
 //
 // Commands: move X Y (absolute, logical px) | click [left|right|middle] | press | release
-//           | key NAME (escape enter space tab up down left right, or an evdev code) | sleep MS
+//           | key NAME (press and release) | keydown NAME | keyup NAME | sleep MS
+//           NAME: escape enter space tab up down left right alt shift ctrl, or an evdev code
 // Exits 1 if the compositor doesn't offer fake input to this client.
 //
 // Safety: it only talks to a nested JadroOS session. WAYLAND_DISPLAY must be the socket that
@@ -66,7 +67,8 @@ static long key_code(const char *name)
     static const struct {
         const char *name;
         long code;
-    } keys[] = {{"escape", 1}, {"enter", 28}, {"space", 57}, {"tab", 15}, {"up", 103}, {"left", 105}, {"right", 106}, {"down", 108}};
+    } keys[] = {{"escape", 1}, {"enter", 28}, {"space", 57}, {"tab", 15}, {"up", 103}, {"left", 105}, {"right", 106}, {"down", 108},
+                  {"alt", 56}, {"shift", 42}, {"ctrl", 29}};
     for (size_t i = 0; i < sizeof keys / sizeof keys[0]; ++i) {
         if (!strcmp(name, keys[i].name)) {
             return keys[i].code;
@@ -85,7 +87,7 @@ static int is_button_name(const char *s)
 int main(int argc, char **argv)
 {
     if (argc < 2 || !strcmp(argv[1], "-h") || !strcmp(argv[1], "--help")) {
-        fprintf(stderr, "usage: %s move X Y | click [left|right|middle] | press | release | key NAME | sleep MS ...\n", argv[0]);
+        fprintf(stderr, "usage: %s move X Y | click [left|right|middle] | press | release | key NAME | keydown NAME | keyup NAME | sleep MS ...\n", argv[0]);
         return argc < 2 ? 2 : 0;
     }
     const char *target = getenv("WAYLAND_DISPLAY");
@@ -140,6 +142,14 @@ int main(int argc, char **argv)
             wl_display_roundtrip(display);
             sleep_ms(30);
             org_kde_kwin_fake_input_keyboard_key(fake, (uint32_t)code, WL_KEYBOARD_KEY_STATE_RELEASED);
+        } else if ((!strcmp(cmd, "keydown") || !strcmp(cmd, "keyup")) && i + 1 < argc) {
+            const long code = key_code(argv[++i]);
+            if (code < 0 || fake_version < 4) {
+                fprintf(stderr, "jadro-fake-input: bad key '%s' (or fake input < v4)\n", argv[i]);
+                return 2;
+            }
+            org_kde_kwin_fake_input_keyboard_key(fake, (uint32_t)code,
+                                                 !strcmp(cmd, "keydown") ? WL_KEYBOARD_KEY_STATE_PRESSED : WL_KEYBOARD_KEY_STATE_RELEASED);
         } else if (!strcmp(cmd, "sleep") && i + 1 < argc) {
             wl_display_roundtrip(display);
             sleep_ms(atol(argv[++i]));

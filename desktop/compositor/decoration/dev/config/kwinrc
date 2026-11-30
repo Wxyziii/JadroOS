@@ -1,7 +1,16 @@
 # Dev-only KWin config layered in through XDG_CONFIG_DIRS by run-nested.sh.
-# The real session defaults come with T1.6.
+# The real session defaults are platform/session/defaults (T1.6).
 [org.kde.kdecoration2]
 library=org.jadroos.decoration
 theme=
 BorderSize=None
 BorderSizeAuto=false
+
+# Window switcher (T2.1) with the session's switching settings: every window, focus-chain order.
+[TabBox]
+LayoutName=org.jadroos.switcher
+ApplicationsMode=0
+SwitchingMode=0
+ShowTabBox=true
+# Don't pull the selected window in front of the switcher and dim the rest (not the reference behavior).
+HighlightWindows=false

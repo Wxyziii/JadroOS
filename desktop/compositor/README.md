@@ -5,7 +5,7 @@ Code that runs inside or configures KWin. Owner: Claude, except KWin scripts tha
 | Part | Language | Ticket | Phase |
 |---|---|---|---|
 | [`decoration/`](decoration/README.md): traffic-light window decoration (KDecoration3 plugin) | C++ | T1.4 | 1 |
-| `tabbox/`: Alt+Tab task switcher theme (individual windows, MRU, previews) | QML | T2.1 | 2 |
+| [`tabbox/`](tabbox/README.md): Alt+Tab window switcher theme (individual windows, MRU, previews) | QML | T2.1 | 2 |
 | `scripts/snap/`: snap layouts, keyboard snapping, group restore | JS (KWin script) | T2.2 | 2 |
 | Snap-layout popup on the green button | QML | T2.3 | 2 |
 | `effects/minimize/`: minimize-to-Dock animation | QML/JS effect | T2.4 | 2 |

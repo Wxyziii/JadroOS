@@ -31,6 +31,13 @@ Window {
     title: args.length > 0 ? args[0] : "Test window"
     color: palette.window
 
+    // Report keys the window receives (tests check for key-grab leaks after switching).
+    Item {
+        anchors.fill: parent
+        focus: true
+        Keys.onPressed: event => console.log("JADRO-KEY " + testWindow.title + " " + event.key)
+    }
+
     Text {
         anchors.centerIn: parent
         text: "Window content"

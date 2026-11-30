@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run the nested KWin session (tools/dev-nested.sh) with the JadroOS decoration loaded
-# from the build tree. Nothing is installed and the host session is not changed.
+# from the build tree and the window switcher theme from the repo. Nothing is installed
+# and the host session is not changed.
 #
 #   cmake -S desktop/compositor/decoration -B build/decoration -G Ninja && cmake --build build/decoration
 #   desktop/compositor/decoration/dev/run-nested.sh [--dark] [quickshell-config.qml]
@@ -34,11 +35,18 @@ trap 'rm -rf -- "$config_dir"' EXIT
 cp -- "$here/config/kwinrc" "$config_dir/kwinrc"
 python3 "$here/write-kdeglobals.py" "$mode" "$config_dir/kdeglobals"
 
+# The window switcher theme (T2.1) is found through XDG_DATA_DIRS as kwin/tabbox/<id>.
+mkdir -p -- "$config_dir/data/kwin/tabbox"
+ln -s -- "$repo/desktop/compositor/tabbox/org.jadroos.switcher" "$config_dir/data/kwin/tabbox/org.jadroos.switcher"
+
 export QT_PLUGIN_PATH="$build/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
 export XDG_CONFIG_DIRS="$config_dir:${XDG_CONFIG_DIRS:-/etc/xdg}"
+export XDG_DATA_DIRS="$config_dir/data:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 printf 'Decoration: %s (%s)\n' "$plugin" "$mode"
 printf 'Open a test window (use the session dir printed below):\n'
 # XDG_CONFIG_HOME=<session-dir>/config keeps the host's own kdeglobals from overriding the scheme.
 printf '  XDG_CONFIG_DIRS=%q XDG_CONFIG_HOME=<session-dir>/config QT_QPA_PLATFORMTHEME=kde QT_QPA_PLATFORM=wayland WAYLAND_DISPLAY=<session-dir>/wayland /usr/lib/qt6/bin/qml %q -- "Title" [WIDTHxHEIGHT]\n' \
     "$XDG_CONFIG_DIRS" "$here/TestWindow.qml"
-"$repo/tools/dev-nested.sh" "$@"
+# JADRO_DEV_NESTED may name another launcher with the same interface (the window switcher
+# test uses a copy with global shortcuts enabled until tools/dev-nested.sh has an option).
+"${JADRO_DEV_NESTED:-$repo/tools/dev-nested.sh}" "$@"
