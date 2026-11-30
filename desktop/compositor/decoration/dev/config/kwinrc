@@ -1,0 +1,7 @@
+# Dev-only KWin config layered in through XDG_CONFIG_DIRS by run-nested.sh.
+# The real session defaults come with T1.6.
+[org.kde.kdecoration2]
+library=org.jadroos.decoration
+theme=
+BorderSize=None
+BorderSizeAuto=false

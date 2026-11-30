@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Generate the Tokens.qml singleton from tokens.json.
+"""Generate the Tokens.qml singleton and the C++ tokens header from tokens.json.
 
-    python3 desktop/design-system/generate_tokens.py           # write Tokens.qml
-    python3 desktop/design-system/generate_tokens.py --check   # fail if Tokens.qml is stale
+    python3 desktop/design-system/generate_tokens.py           # write Tokens.qml and cpp/jadro/tokens.h
+    python3 desktop/design-system/generate_tokens.py --check   # fail if either is stale
+
+The C++ header (for KWin plugins such as the window decoration) has no dependencies.
 
 Only the standard library is used, so this runs anywhere (CI, dev VM) without setup.
 """
@@ -18,6 +20,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DEFAULT_SOURCE = HERE / "tokens.json"
 DEFAULT_OUTPUT = HERE / "qml" / "JadroOS" / "DesignSystem" / "Tokens.qml"
+DEFAULT_CPP_OUTPUT = HERE / "cpp" / "jadro" / "tokens.h"
 
 VARIANTS = ("light", "dark", "lightHighContrast", "darkHighContrast")
 HEX_RE = re.compile(r"^#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$")
@@ -280,31 +283,143 @@ def generate(tokens: dict) -> str:
     return "\n".join(out) + "\n"
 
 
+def _cpp_rgba(css_hex: str) -> str:
+    h = css_hex[1:]
+    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    a = int(h[6:8], 16) if len(h) == 8 else 255
+    return f"{{{r}, {g}, {b}, {a}}}"
+
+
+def generate_cpp(tokens: dict) -> str:
+    """A dependency-free C++17 header with the same values as Tokens.qml."""
+    validate(tokens)
+    colors = _named_items(tokens["color"], "color")
+    materials = _named_items(tokens["material"], "material")
+    typo = tokens["typography"]
+
+    out: list[str] = []
+    w = out.append
+    w("// GENERATED FILE. Do not edit by hand.")
+    w("// Source: desktop/design-system/tokens.json")
+    w("// Regenerate: python3 desktop/design-system/generate_tokens.py")
+    w("#pragma once")
+    w("")
+    w("#include <cstdint>")
+    w("")
+    w("namespace Jadro::Tokens")
+    w("{")
+    w("")
+    w("// 8-bit RGBA, straight (not premultiplied) alpha.")
+    w("struct Rgba {")
+    w("    std::uint8_t r, g, b, a;")
+    w("};")
+    w("")
+    w("struct ColorSet {")
+    for name, _ in colors:
+        w(f"    Rgba {name};")
+    w("};")
+    w("")
+    for label, dark, hc in (("light", False, False), ("dark", True, False),
+                            ("lightHighContrast", False, True), ("darkHighContrast", True, True)):
+        w(f"inline constexpr ColorSet {label}Colors{{")
+        for name, variants in colors:
+            w(f"    {_cpp_rgba(resolve_color(variants, dark, hc))}, // {name}")
+        w("};")
+    w("")
+    w("// Colors for one appearance; high contrast falls back to the normal value where none is set.")
+    w("constexpr const ColorSet &colors(bool dark, bool highContrast = false)")
+    w("{")
+    w("    if (highContrast) {")
+    w("        return dark ? darkHighContrastColors : lightHighContrastColors;")
+    w("    }")
+    w("    return dark ? darkColors : lightColors;")
+    w("}")
+    w("")
+    w("// Translucent material tints; make them opaque (a = 255) for reduce transparency.")
+    w("struct MaterialSet {")
+    for name, _ in materials:
+        w(f"    Rgba {name};")
+    w("};")
+    for base in ("light", "dark"):
+        w(f"inline constexpr MaterialSet {base}Materials{{")
+        for name, variants in materials:
+            w(f"    {_cpp_rgba(variants[base])}, // {name}")
+        w("};")
+    w("")
+    for ns, group in (("Radius", "radius"), ("Spacing", "spacing"), ("Size", "size")):
+        w(f"namespace {ns}")
+        w("{")
+        for name, value in tokens[group].items():
+            w(f"inline constexpr int {name} = {value};")
+        w("}")
+        w("")
+    w("struct Shadow {")
+    w("    int offsetY;")
+    w("    int blur;")
+    w("};")
+    w("namespace Shadows")
+    w("{")
+    for name, s in _named_items(tokens["shadow"], "shadow"):
+        w(f"inline constexpr Shadow {name}{{{s['offsetY']}, {s['blur']}}};")
+    w("}")
+    w("")
+    w("namespace Motion")
+    w("{")
+    w("// Durations in ms; use 0 when reduce motion is on.")
+    for name, ms in tokens["motion"]["duration"].items():
+        w(f"inline constexpr int {name} = {ms};")
+    w("}")
+    w("")
+    w("struct TextStyle {")
+    w("    int size; // logical px")
+    w("    int weight; // 100..900")
+    w("    int lineHeight; // logical px")
+    w("    double letterSpacing; // logical px")
+    w("};")
+    w(f'inline constexpr const char *fontFamily = "{typo["family"]}";')
+    w(f'inline constexpr const char *monoFontFamily = "{typo["monoFamily"]}";')
+    w("namespace Text")
+    w("{")
+    for name, st in typo["styles"].items():
+        ls = _num(inter_letter_spacing(st["size"]))
+        if "." not in ls:
+            ls += ".0"
+        w(f"inline constexpr TextStyle {name}{{{st['size']}, {st['weight']}, {st['lineHeight']}, {ls}}};")
+    w("}")
+    w("")
+    w("} // namespace Jadro::Tokens")
+    return "\n".join(out) + "\n"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
-    parser.add_argument("--check", action="store_true", help="exit 1 if the output is out of date")
+    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, help="Tokens.qml path")
+    parser.add_argument("--cpp-output", type=Path, default=DEFAULT_CPP_OUTPUT, help="C++ header path")
+    parser.add_argument("--check", action="store_true", help="exit 1 if an output is out of date")
     args = parser.parse_args(argv)
 
     try:
         tokens = json.loads(args.source.read_text(encoding="utf-8"))
-        text = generate(tokens)
+        outputs = [(args.output, generate(tokens)), (args.cpp_output, generate_cpp(tokens))]
     except (OSError, json.JSONDecodeError, TokenError) as exc:
         print(f"tokens: {exc}", file=sys.stderr)
         return 2
 
     if args.check:
-        current = args.output.read_text(encoding="utf-8") if args.output.exists() else None
-        if current != text:
-            print(f"tokens: {args.output} is out of date; run generate_tokens.py", file=sys.stderr)
+        stale = [path for path, text in outputs
+                 if not path.exists() or path.read_text(encoding="utf-8") != text]
+        for path in stale:
+            print(f"tokens: {path} is out of date; run generate_tokens.py", file=sys.stderr)
+        if stale:
             return 1
-        print("tokens: Tokens.qml is up to date")
+        print("tokens: Tokens.qml and tokens.h are up to date")
         return 0
 
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(text, encoding="utf-8")
-    print(f"tokens: wrote {args.output}")
+    for path, text in outputs:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        print(f"tokens: wrote {path}")
     return 0
 
 
