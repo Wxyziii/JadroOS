@@ -46,6 +46,8 @@ trap 'exit 143' TERM
 export XDG_CONFIG_HOME="$session_dir/config"
 mkdir -- "$XDG_CONFIG_HOME"
 export QT_QPA_PLATFORM=wayland
+# The shell imports the design tokens as the JadroOS.DesignSystem module.
+export QML_IMPORT_PATH="$(realpath -- "$script_dir/../desktop/design-system/qml")${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 unset WAYLAND_SOCKET
 socket="$session_dir/wayland"
 
