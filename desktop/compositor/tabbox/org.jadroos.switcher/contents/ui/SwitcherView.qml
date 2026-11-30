@@ -20,6 +20,8 @@ FocusScope {
     property Component appIcon: null
     // Room the switcher may use (the theme passes the screen size).
     property size available: Qt.size(1280, 800)
+    // Draw the panel material fully opaque (when nothing blurs what's behind it).
+    property bool opaqueMaterial: false
     // Screen aspect for preview cells.
     property real aspect: available.width / Math.max(1, available.height)
 
@@ -89,7 +91,8 @@ FocusScope {
         objectName: "panel"
         anchors.fill: parent
         radius: Tokens.radius.xlarge
-        color: Tokens.material.popover
+        readonly property color material: Tokens.material.popover
+        color: view.opaqueMaterial ? Qt.rgba(material.r, material.g, material.b, 1) : material
         border.width: Tokens.size.hairline
         border.color: Tokens.color.separator
     }

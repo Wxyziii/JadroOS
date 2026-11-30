@@ -6,7 +6,7 @@
 # Escape, and leaves no keyboard grab behind.
 #
 #   cmake -S desktop/compositor/decoration -B build/decoration -G Ninja && cmake --build build/decoration
-#   desktop/compositor/tabbox/tests/nested/switcher-test.sh [output-dir]
+#   desktop/compositor/tabbox/tests/nested/switcher-test.sh [--dark] [output-dir]
 #
 # Alt+Tab needs KWin's global shortcuts, which tools/dev-nested.sh turns off. Until it has an
 # option for that, this test runs a temporary copy of it without --no-global-shortcuts.
@@ -15,6 +15,11 @@ set -euo pipefail
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 repo=$(cd -- "$here/../../../../.." && pwd)
 build=${JADRO_DECORATION_BUILD:-$repo/build/decoration}
+flag=()
+if [[ ${1:-} == --dark ]]; then
+    flag=(--dark) # dark color scheme for KWin and the test windows
+    shift
+fi
 out=${1:-$repo/out/switcher-test}
 mkdir -p -- "$out"
 inject=$build/jadro-fake-input
@@ -45,7 +50,7 @@ grep -q -- '--no-global-shortcuts' "$work/tools/dev-nested.sh" && { echo "switch
 
 log=$work/session.log
 JADRO_DEV_NESTED="$work/tools/dev-nested.sh" QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="kwin_scripting=true" \
-    timeout --kill-after=5s 300s "$repo/desktop/compositor/decoration/dev/run-nested.sh" > "$log" 2>&1 &
+    timeout --kill-after=5s 300s "$repo/desktop/compositor/decoration/dev/run-nested.sh" "${flag[@]}" > "$log" 2>&1 &
 launcher=$!
 for ((i = 0; i < 150; i++)); do
     grep -aq "Configuration Loaded" "$log" && break
@@ -147,12 +152,18 @@ check "no switcher keys leak to windows (Tab, Escape...)" $([[ -z $leaked ]]; ec
 kwin_js "workspace.windowList().find(w => w.caption === 'Alpha').minimized = true; print('JADRO ok');" >/dev/null
 sleep 0.4
 # Order now: Gamma (active), Beta, Alpha (minimized, kept in the focus chain).
-alt_sequence 05-minimized 1.2 key tab sleep 200 key tab
+alt_sequence 05-minimized 0.8 key tab sleep 200 key tab
 w=$(kwin_js "const a = workspace.windowList().find(w => w.caption === 'Alpha'); print('JADRO ' + a.minimized + ' ' + a.active);")
 check "switching to a minimized window restores it" $([[ $w == "false true" ]]; echo $?) "minimized active = $w"
 
-# 8. Dark appearance (KWin follows the color scheme; the dev wrapper's --dark isn't used here,
-#    so this screenshot shows the light theme; see the PR for the dark run).
+# The panel is opaque (KWin's blur is off in the session): inside the panel, over a window
+# and over the wallpaper, it's the same color.
+pa=$(pixel 01-switcher-open 150 500)
+pb=$(pixel 01-switcher-open 512 520)
+# Within 3 per channel: rendering noise is ±1; a see-through panel differed by far more.
+same=$(python3 -c "a='$pa'.split(); b='$pb'.split(); print(int(all(abs(int(x)-int(y)) <= 3 for x, y in zip(a, b))))")
+check "the switcher panel is opaque" $([[ $same == 1 ]]; echo $?) "over wallpaper $pa, over a window $pb"
+
 printf '%s failure(s); screenshots in %s\n' "$failures" "$out"
 WAYLAND_DISPLAY="$session/wayland" quickshell kill --path "$repo/desktop/shell/shell.qml" >/dev/null 2>&1 || true
 (( failures == 0 ))

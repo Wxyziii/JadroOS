@@ -173,6 +173,17 @@ Item {
             compare(selected.count, 0)
         }
 
+        function test_opaqueMaterial() {
+            const panel = findChild(view, "panel")
+            verify(panel.color.a < 1, "translucent material by default")
+            view.opaqueMaterial = true
+            compare(panel.color.a, 1)
+            verify(Qt.colorEqual(Qt.rgba(panel.color.r, panel.color.g, panel.color.b, 1),
+                                 Qt.rgba(Tokens.material.popover.r, Tokens.material.popover.g, Tokens.material.popover.b, 1)),
+                   "same tint as the material")
+            view.opaqueMaterial = false
+        }
+
         function test_tokensAndDark() {
             const panel = findChild(view, "panel")
             compare(panel.radius, Tokens.radius.xlarge)
