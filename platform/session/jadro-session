@@ -44,7 +44,7 @@ fi
     fail "The shell or its design-system module is missing under $root/desktop."
 [[ -r /usr/lib/qt6/qml/org/kde/taskmanager/qmldir ]] ||
     fail "Install plasma-workspace for org.kde.taskmanager."
-for dependency in kwin_wayland Xwayland quickshell dbus-update-activation-environment busctl systemctl; do
+for dependency in kwin_wayland Xwayland quickshell dbus-update-activation-environment busctl systemctl kreadconfig6 kwriteconfig6 dbus-send flock; do
     command -v "$dependency" >/dev/null || fail "Missing $dependency. See platform/session/README.md."
 done
 owner=$(busctl --user call org.freedesktop.DBus /org/freedesktop/DBus \
@@ -52,15 +52,19 @@ owner=$(busctl --user call org.freedesktop.DBus /org/freedesktop/DBus \
     fail "Cannot query the user D-Bus session."
 [[ $owner == 'b false' ]] || fail "KWin is already running on this user's D-Bus session."
 
-# The per-user KWin and shortcut files belong to the JadroOS session profile.
-# Leave the user manager's config path alone so other sessions retain theirs.
-XDG_CONFIG_HOME=$("$script_dir/install-defaults")
-export XDG_CONFIG_HOME
 switcher="$root/desktop/compositor/tabbox/org.jadroos.switcher"
 outline="$root/desktop/compositor/outline"
+minimize="$root/desktop/compositor/effects/org.jadroos.minimize"
 [[ -r $switcher/metadata.json && -r $switcher/contents/ui/main.qml &&
    -r $switcher/contents/ui/SwitcherView.qml && -r $outline/outline.qml && -r $outline/OutlineView.qml ]] ||
     fail "Install the KWin switcher and outline assets. See platform/session/README.md."
+[[ -r $minimize/metadata.json && -r $minimize/contents/code/main.js &&
+   -r $minimize/contents/config/main.xml ]] ||
+    fail "Install the KWin Minimize-to-Dock effect. See platform/session/README.md."
+
+# KWin and its shell share a profile. Leave the user manager's config path alone.
+XDG_CONFIG_HOME=$("$script_dir/install-defaults")
+export XDG_CONFIG_HOME
 export QML_IMPORT_PATH="$design_import${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 plugin_root="${XDG_DATA_HOME:-$HOME/.local/share}/jadroos/lib/qt6/plugins"
 
@@ -86,9 +90,10 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 # KWin resolves package IDs and outline QML relative to its data directories.
-mkdir -p -- "$session_data/kwin/tabbox" "$session_data/kwin/outline/jadroos"
+mkdir -p -- "$session_data/kwin/tabbox" "$session_data/kwin/outline/jadroos" "$session_data/kwin/effects"
 ln -s -- "$switcher" "$session_data/kwin/tabbox/org.jadroos.switcher"
 ln -s -- "$outline/outline.qml" "$outline/OutlineView.qml" "$session_data/kwin/outline/jadroos/"
+ln -s -- "$minimize" "$session_data/kwin/effects/org.jadroos.minimize"
 export XDG_DATA_DIRS="$session_data:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 
 QT_PLUGIN_PATH="$plugin_root${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}" kwin_wayland --drm --xwayland --exit-with-session 'jadro-session --desktop' &

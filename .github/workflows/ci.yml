@@ -32,7 +32,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Install dependencies
-        run: pacman -Syu --noconfirm --needed git gcc cmake ninja qt6-base qt6-declarative quickshell plasma-workspace
+        run: pacman -Syu --noconfirm --needed git gcc cmake ninja qt6-base qt6-declarative quickshell plasma-workspace kconfig ripgrep diffutils
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -54,6 +54,13 @@ jobs:
           /usr/lib/qt6/bin/qmltestrunner -import desktop/design-system/qml -input desktop/design-system/tests
           /usr/lib/qt6/bin/qmltestrunner -import desktop/design-system/qml -input desktop/compositor/tabbox/tests
           /usr/lib/qt6/bin/qmltestrunner -import desktop/design-system/qml -input desktop/compositor/outline/tests
+      - name: Test Minimize-to-Dock effect
+        env:
+          QML_XHR_ALLOW_FILE_READ: "1"
+          QT_QPA_PLATFORM: offscreen
+        run: /usr/lib/qt6/bin/qmltestrunner -input desktop/compositor/effects/tests
+      - name: Test JadroOS profile installation
+        run: runuser -u nobody -- bash platform/session/tests/install-defaults.sh
 
   decoration:
     runs-on: ubuntu-latest

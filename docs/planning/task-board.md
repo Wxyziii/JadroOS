@@ -6,14 +6,14 @@ What is being worked on right now, and what each person picks up next. Ticket de
 
 Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 
-## Current phase: 0, Foundation
+## Current work: Phases 1 and 2
 
 ### Up next
 | Who | Next ticket(s) | Notes |
 |---|---|---|
-| Owner | T0.2 license | Foundation and dev VM are ready |
-| Codex | T2.6 | Workspace defaults and window regression checklist |
-| Claude | T1.2 and T1.3 | Shell skeleton and window-list spike are done |
+| Owner | Phase 1 login acceptance | Start JadroOS from the dev VM login screen, then verify the stock Plasma fallback |
+| Codex | T2.4 session and CI follow-up | T3.1 follows the Phase 1 exit gate and integration merge |
+| Claude | T2.5 | Mission Control |
 
 ## Status
 
@@ -21,11 +21,11 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | Ticket | Owner | Status | PR |
 |---|---|---|---|
 | T0.1 Merge foundation | Owner | done | PR #1 |
-| T0.2 License | Owner | in review | PR #27 |
+| T0.2 License | Owner | done | PR #27 |
 | T0.3 Dev VM + agents | Owner | done | PR #2 |
 | T0.4 `dev-nested.sh` + screenshot script | Codex | done | PR #3 |
 | T0.5 Spike: window list under KWin | Codex | done | PR #8 |
-| T0.6 CI | Codex | done | PR #5 |
+| T0.6 CI | Codex | done | PRs #5, #18 and #28 |
 | T0.7 Design tokens | Claude | done | PR #4 |
 | T0.8 Shell skeleton | Claude | done | PR #6 |
 
@@ -43,12 +43,13 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 ### Phase 2: Window management
 | Ticket | Owner | Status | PR |
 |---|---|---|---|
-| T2.1 Alt+Tab switcher | Claude | done | PR #23 |
+| T2.1 Alt+Tab switcher | Claude | done | PR #23 (session integration in #25) |
 | T2.2 Snap KWin script | Codex | done | PR #19 |
-| T2.3 Snap layout popup | Claude | done | PR #24 |
-| T2.4 Minimize-to-Dock | Claude | in review | PR #31 |
+| T2.3 Snap layout popup | Claude | done | PR #24 (session integration in #25) |
+| T2.4 Minimize-to-Dock | Claude | done | PR #31 |
+| T2.4 Session and CI integration | Codex | in review | PR #32 (issue #30) |
 | T2.5 Mission Control | Claude | todo | |
-| T2.6 Workspace defaults + regression checklist | Codex | in review | PR #20 |
+| T2.6 Workspace defaults + regression checklist | Codex | done | PR #20 |
 
 ### Phase 3: Spotlight + AI handoff
 | Ticket | Owner | Status | PR |

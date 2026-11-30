@@ -19,6 +19,9 @@ QmlPath=kwin/outline/jadroos/outline.qml
 
 [Plugins]
 org.jadroos.snapEnabled=true
+org.jadroos.minimizeEnabled=true
+squashEnabled=false
+magiclampEnabled=false
 blurEnabled=false
 wobblywindowsEnabled=false
 
