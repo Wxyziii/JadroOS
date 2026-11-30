@@ -61,7 +61,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Install dependencies
-        run: pacman -Syu --noconfirm --needed git gcc cmake ninja qt6-base kdecoration kcoreaddons extra-cmake-modules
+        run: pacman -Syu --noconfirm --needed git gcc cmake ninja qt6-base kdecoration kcoreaddons extra-cmake-modules pkgconf wayland
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -69,6 +69,7 @@ jobs:
         run: |
           cmake -S desktop/compositor/decoration -B build/decoration -G Ninja
           cmake --build build/decoration
+          test -x build/decoration/jadro-fake-input
       - name: Test decoration
         env:
           QT_QPA_PLATFORM: offscreen

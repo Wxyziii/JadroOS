@@ -33,5 +33,13 @@ Run these tools from a Plasma Wayland session in the dev VM. The launcher needs
 Run `tools/tests/nested-smoke.sh` in the dev VM to check launch, PNG capture,
 cleanup, and failure handling. The test also needs `rg`.
 
-Set `JADRO_NESTED_GLOBAL_SHORTCUTS=1` to enable KWin shortcuts on the
-private nested session. Use this when testing the Alt+Tab switcher.
+Set `JADRO_NESTED_WIDTH` and `JADRO_NESTED_HEIGHT` to change the logical
+output size. An explicit `JADRO_NESTED_SCALE` greater than 1 uses KWin's
+virtual output, with no host window. The Wayland windowed backend takes its
+scale from the host display. The virtual backend needs `kscreen-doctor` from
+Arch's `libkscreen` package and Python. Capture the result with the same
+`screenshot-nested.sh` command.
+
+```bash
+JADRO_NESTED_SCALE=1.5 JADRO_NESTED_WIDTH=1024 JADRO_NESTED_HEIGHT=768 tools/dev-nested.sh
+```
