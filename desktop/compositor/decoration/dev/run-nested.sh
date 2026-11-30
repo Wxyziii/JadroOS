@@ -46,7 +46,7 @@ ln -s -- "$repo/desktop/compositor/tabbox/org.jadroos.switcher" "$config_dir/dat
 # The JadroOS Snap script (T2.2), whose layouts the green button's popup uses (T2.3).
 mkdir -p -- "$config_dir/data/kwin/scripts"
 ln -s -- "$repo/desktop/compositor/scripts/snap" "$config_dir/data/kwin/scripts/org.jadroos.snap"
-# The minimize-to-Dock effect (T2.4), enabled in config/kwinrc.
+# The minimize-to-Dock effect (T2.4), which the shell loads while Reduce motion is on.
 mkdir -p -- "$config_dir/data/kwin/effects"
 ln -s -- "$repo/desktop/compositor/effects/org.jadroos.minimize" "$config_dir/data/kwin/effects/org.jadroos.minimize"
 

@@ -227,6 +227,10 @@ ShellRoot {
         function compositorReduceMotion(): string {
             return compositorSettings.applied
         }
+        // The minimize effect the shell last loaded in KWin ("" before the first time).
+        function minimizeEffect(): string {
+            return compositorSettings.minimizeEffect
+        }
     }
 
     // Per monitor: wallpaper behind everything, then the top and bottom bars.
