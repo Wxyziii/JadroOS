@@ -40,7 +40,7 @@ The nested test presses real Alt+Tab through KWin fake input (`jadro-fake-input`
 6. Switching to a minimized window restores it.
 7. The panel is opaque.
 
-Alt+Tab needs KWin's global shortcuts, which `tools/dev-nested.sh` turns off. Until it has an option for them, the test runs a temporary copy of it without `--no-global-shortcuts` (`JADRO_DEV_NESTED` in the decoration's `dev/run-nested.sh`). The option is requested in #23.
+Alt+Tab needs KWin's global shortcuts, which `tools/dev-nested.sh` turns off. Until it has an option for them, the test runs a temporary copy of it without `--no-global-shortcuts` (`JADRO_DEV_NESTED` in the decoration's `dev/run-nested.sh`). The option is requested in #22.
 
 ## Using it
 
@@ -48,4 +48,4 @@ The decoration's `dev/run-nested.sh` already loads it, from the repo through `XD
 
 - the theme installed where KWin finds it (`kwin/tabbox/org.jadroos.switcher` under a data directory);
 - `[TabBox] LayoutName=org.jadroos.switcher` and `HighlightWindows=false`, so KWin doesn't raise the selected window over the switcher and dim the rest;
-- `desktop/design-system/qml` on KWin's `QML_IMPORT_PATH`. Today `jadro-session` sets it only for Quickshell. These are requested in #23.
+- `desktop/design-system/qml` on KWin's `QML_IMPORT_PATH`. Today `jadro-session` sets it only for Quickshell. These are requested in #22.
