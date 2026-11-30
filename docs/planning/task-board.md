@@ -34,7 +34,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 |---|---|---|---|
 | T1.1 Wallpaper | Claude | done | PR #9 |
 | T1.2 Menu bar v1 | Claude | in review | PR #17 |
-| T1.3 Dock v1 | Claude | todo | |
+| T1.3 Dock v1 | Claude | in review | PR #21 |
 | T1.4 Window decoration | Claude | done | PR #11 |
 | T1.4 CI integration follow-up | Codex | done | PRs #12 and #14 |
 | T1.5 JadroOS session | Codex | done | PR #10 |

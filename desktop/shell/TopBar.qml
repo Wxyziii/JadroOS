@@ -85,12 +85,8 @@ PanelWindow { // qmllint disable uncreatable-type
             focusedApp.quit(id)
     }
 
-    // Freeze the focused app while the bar or its menu has the keyboard.
-    Binding {
-        target: topBar.focusedApp
-        property: "frozen"
-        value: topBar.keyboardActive || topBar.menuOpen
-    }
+    // The bar or its menu holds the keyboard (shell.qml freezes the focused app meanwhile).
+    readonly property bool wantsKeyboard: keyboardActive || menuOpen
 
     TopBarSurface {
         anchors.fill: parent

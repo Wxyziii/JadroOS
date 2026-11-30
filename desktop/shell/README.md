@@ -60,6 +60,40 @@ Nested end-to-end test: `desktop/shell/tests/nested/menubar-test.sh [output-dir]
 - About, Hide and Quit;
 - dark mode and reduce motion.
 
+## Dock (T1.3)
+
+**Pinned apps** come from `defaults/dock.json` (desktop file ids, left to right). The user's own list overrides it:
+
+- It lives in Quickshell's state directory as `dock.json`.
+- `qs ipc … call dock pin <id.desktop>` and `dock unpin <id.desktop>` edit it.
+- Hand edits apply live.
+- A broken file falls back to the defaults.
+
+Pinned apps that aren't installed are skipped and reported as `missingPins` in `dock state`.
+
+**Running apps** come from the same KDE task model as the menu bar (ADR-0005):
+- A pinned app that's running gets a dot.
+- Running apps that aren't pinned follow after a separator, in the order they first appeared, so icons don't shuffle as focus moves.
+- An app with several windows has one icon.
+- The shell's own windows (About) aren't shown.
+
+**Clicking an icon:**
+- **App running:** activates its most recent window, un-minimizing it if needed.
+- **App not running:** launches it from its desktop entry. The dot pulses until a window appears (up to 12 s), steady with reduce motion.
+
+**Magnification:** icons near the pointer grow from `size.dockIcon` to `size.dockIconMagnified` with a smooth falloff. Icons grow upward and the panel widens, but the reserved space doesn't change. The hovered app's name shows above its icon. Turn it off with `"magnification": false` in the Dock config.
+
+**Keyboard:** `qs ipc … call dock focus` puts the Dock in keyboard mode. A global shortcut comes with the session defaults. Then:
+- Left/Right move between icons (with wrap-around) and show the name.
+- Enter or Space activate the icon and leave keyboard mode.
+- Escape leaves and gives focus back to the app.
+
+**Nested test:** `desktop/shell/tests/nested/dock-test.sh [output-dir]` (needs `build/decoration`, like the menu bar test). It backs up and restores the user's Dock config. It checks:
+- pinned and missing apps, the separator, hover and magnification;
+- launching from the Dock, restoring a minimized app and focusing a running one;
+- keyboard mode, pin and unpin, external edits and a broken config file;
+- dark mode.
+
 ## Layout
 
 | File | What it is |
@@ -75,9 +109,13 @@ Nested end-to-end test: `desktop/shell/tests/nested/menubar-test.sh [output-dir]
 | `FocusedApp.qml` | KDE task model wrapper (ADR-0005): focused app, Hide (minimize all its windows), Quit (close all its windows); gives focus back to the app after the menu closes |
 | `AboutContent.qml` | Fallback About window contents (shown in a normal window, so it gets the JadroOS decoration) |
 | `StatusIcons.qml` | Placeholder network, battery and Control Center icons (not interactive yet) |
-| `BottomBar.qml` | Layer-shell window at the bottom (namespace `jadro-bottombar`), reserves its height; only the visible panel takes input |
-| `TopBarSurface.qml`, `BottomBarSurface.qml` | What the bars draw. Plain Qt Quick (no Quickshell types) so Qt Quick Test can load them |
-| `tests/` | Qt Quick tests (surfaces, appearance, wallpaper, menu bar, menus, About); `tests/nested/` end-to-end tests in the nested KWin session |
+| `BottomBar.qml` | The Dock: layer-shell window at the bottom (namespace `jadro-dock`). Reserves only the resting panel height; magnified icons and the name label use transparent headroom that takes input only while the pointer is in the Dock |
+| `DockSurface.qml`, `DockItem.qml` | Dock visuals: panel, icons with running dots and launching pulse, separator, magnification, name label, keyboard focus |
+| `DockModel.qml`, `Magnifier.qml` | Dock logic (unit-tested): pinned + running apps with a separator; magnification falloff |
+| `DockData.qml` | Dock data and actions: pinned config, KDE task model windows, launch from desktop entries, activate the most recent window |
+| `defaults/dock.json` | Default pinned apps and magnification |
+| `TopBarSurface.qml` | The menu bar's material strip. Plain Qt Quick (no Quickshell types) so Qt Quick Test can load it |
+| `tests/` | Qt Quick tests (surfaces, appearance, wallpaper, menu bar, menus, About, Dock); `tests/nested/` end-to-end tests in the nested KWin session (menu bar, Dock) |
 
 ## Planned contents and when
 | Part | Ticket | Phase |
@@ -85,7 +123,7 @@ Nested end-to-end test: `desktop/shell/tests/nested/menubar-test.sh [output-dir]
 | Skeleton (entry point, empty top/bottom bars using tokens) | T0.8 | 0 |
 | Wallpaper layer, light/dark switch | T1.1 | 1 |
 | Menu bar v1 (focused app, fallback app menu, clock, placeholder status icons, keyboard) | T1.2 | 1 |
-| Dock v1 (pinned, running, launch/focus, magnification) | T1.3 | 1 |
+| Dock v1 (pinned, running dots, launch/focus, separator, magnification, keyboard) | T1.3 | 1 |
 | Spotlight overlay (General + AI tabs) | T3.3, T3.5, T3.6 | 3 |
 | Control Center | T4.1 | 4 |
 | Notifications and Notification Center | T4.2 | 4 |
