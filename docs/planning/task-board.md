@@ -48,7 +48,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T2.3 Snap layout popup | Claude | done | PR #24 |
 | T2.4 Minimize-to-Dock | Claude | done | PR #31, PR #33 |
 | T2.5 Mission Control | Claude | done | PR #36 |
-| T2.5 Production session and CI | Codex | in review | Issue #35 |
+| T2.5 Production session and CI | Codex | in review | PR #38 (issue #35) |
 | T2.6 Workspace defaults + regression checklist | Codex | done | PR #20 |
 
 ### Phase 3: Spotlight + AI handoff
