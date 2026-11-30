@@ -1,6 +1,7 @@
 // A plain test window for checking the decoration in the nested session.
-// run-nested.sh prints the full command. Arguments after "--": "Title" [WIDTHxHEIGHT] [fixed]
+// run-nested.sh prints the full command. Arguments after "--": "Title" [WIDTHxHEIGHT] [fixed] [frameless]
 // "fixed" makes the window non-resizable, so it can't be maximized (zoom button disabled).
+// "frameless" asks for client-side decoration, so KWin uses the shadow-only decoration.
 import QtQuick
 import QtQuick.Window
 
@@ -17,6 +18,7 @@ Window {
     }
 
     readonly property bool fixedSize: args.indexOf("fixed") >= 0
+    readonly property bool frameless: args.indexOf("frameless") >= 0
 
     width: requestedSize[0]
     height: requestedSize[1]
@@ -25,6 +27,7 @@ Window {
     minimumHeight: fixedSize ? requestedSize[1] : 0
     maximumHeight: fixedSize ? requestedSize[1] : 16777215
     visible: true
+    flags: frameless ? (Qt.Window | Qt.FramelessWindowHint) : Qt.Window
     title: args.length > 0 ? args[0] : "Test window"
     color: palette.window
 

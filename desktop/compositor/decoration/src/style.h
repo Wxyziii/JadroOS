@@ -45,6 +45,18 @@ qreal buttonLeadingInset();
 
 QFont titleFont();
 
+// Frame shape for a window. Titled is the normal decoration. Shadow-only is what KWin asks
+// for around windows that draw their own frame (client-side decorations): no title bar,
+// no buttons, no outline, and square corners so the app's own corners are never clipped.
+struct FrameSpec {
+    qreal titleBarHeight = 0;
+    qreal cornerRadius = 0;
+    qreal resizeArea = 0;
+    bool buttons = false;
+    bool outline = false;
+};
+FrameSpec frameFor(bool titled, bool maximized);
+
 // Where the title goes: centered on the whole window, but never under the buttons.
 struct TitleLayout {
     QRectF rect;

@@ -130,6 +130,20 @@ QFont titleFont()
     return font;
 }
 
+FrameSpec frameFor(bool titled, bool maximized)
+{
+    FrameSpec spec;
+    spec.resizeArea = maximized ? 0 : resizeArea();
+    if (!titled) {
+        return spec; // shadow only
+    }
+    spec.titleBarHeight = titleBarHeight();
+    spec.cornerRadius = maximized ? 0 : cornerRadius();
+    spec.buttons = true;
+    spec.outline = !maximized;
+    return spec;
+}
+
 TitleLayout layoutTitle(const QString &caption, qreal windowWidth, qreal buttonsRight, const QFontMetricsF &metrics)
 {
     const qreal gap = T::Spacing::s;

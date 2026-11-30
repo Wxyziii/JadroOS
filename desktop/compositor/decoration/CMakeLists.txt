@@ -37,3 +37,26 @@ add_executable(test_style tests/test_style.cpp)
 target_link_libraries(test_style PRIVATE jadro_decoration_style Qt6::Test)
 add_test(NAME test_style COMMAND test_style)
 set_tests_properties(test_style PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
+
+# Dev-only pointer driver for testing hover/clicks in the nested session. Built when the
+# Wayland client library and wayland-scanner are available; never installed.
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND)
+    pkg_check_modules(WAYLAND_CLIENT QUIET IMPORTED_TARGET wayland-client)
+endif()
+find_program(WAYLAND_SCANNER wayland-scanner)
+if(WAYLAND_CLIENT_FOUND AND WAYLAND_SCANNER)
+    enable_language(C)
+    set(_fi_xml "${CMAKE_CURRENT_SOURCE_DIR}/dev/fake-input/fake-input-client.xml")
+    set(_fi_gen "${CMAKE_CURRENT_BINARY_DIR}/fake-input")
+    file(MAKE_DIRECTORY "${_fi_gen}")
+    add_custom_command(
+        OUTPUT "${_fi_gen}/fake-input-client-protocol.h" "${_fi_gen}/fake-input-protocol.c"
+        COMMAND "${WAYLAND_SCANNER}" client-header "${_fi_xml}" "${_fi_gen}/fake-input-client-protocol.h"
+        COMMAND "${WAYLAND_SCANNER}" private-code "${_fi_xml}" "${_fi_gen}/fake-input-protocol.c"
+        DEPENDS "${_fi_xml}")
+    add_executable(jadro-fake-input dev/fake-input/jadro-fake-input.c "${_fi_gen}/fake-input-protocol.c")
+    target_include_directories(jadro-fake-input PRIVATE "${_fi_gen}")
+    target_link_libraries(jadro-fake-input PRIVATE PkgConfig::WAYLAND_CLIENT)
+    target_compile_options(jadro-fake-input PRIVATE -Wall -Wextra)
+endif()

@@ -28,13 +28,16 @@ bool Decoration::init()
 {
     auto *w = window();
 
-    // macOS order, fixed: close, minimize, zoom. The user's button layout setting is ignored on purpose.
-    m_buttons = new KDecoration3::DecorationButtonGroup(this);
-    m_buttons->setSpacing(buttonSpacing());
-    for (auto type : {KDecoration3::DecorationButtonType::Close,
-                      KDecoration3::DecorationButtonType::Minimize,
-                      KDecoration3::DecorationButtonType::Maximize}) {
-        m_buttons->addButton(Button::create(type, this));
+    // Shadow-only decorations (around client-side decorated windows) get no buttons.
+    if (isTitled()) {
+        // macOS order, fixed: close, minimize, zoom. The user's button layout setting is ignored on purpose.
+        m_buttons = new KDecoration3::DecorationButtonGroup(this);
+        m_buttons->setSpacing(buttonSpacing());
+        for (auto type : {KDecoration3::DecorationButtonType::Close,
+                          KDecoration3::DecorationButtonType::Minimize,
+                          KDecoration3::DecorationButtonType::Maximize}) {
+            m_buttons->addButton(Button::create(type, this));
+        }
     }
 
     connect(w, &KDecoration3::DecoratedWindow::activeChanged, this, &Decoration::updateAll);
@@ -55,6 +58,16 @@ bool Decoration::isMaximized() const
     return window()->isMaximized();
 }
 
+bool Decoration::isTitled() const
+{
+    return style() != KDecoration3::Style::Shadow;
+}
+
+FrameSpec Decoration::frame() const
+{
+    return frameFor(isTitled(), isMaximized());
+}
+
 void Decoration::updateAll()
 {
     updatePalette();
@@ -71,28 +84,26 @@ void Decoration::updatePalette()
 
 void Decoration::updateGeometry()
 {
+    const FrameSpec f = frame();
     const qreal width = window()->width();
-    const qreal bar = titleBarHeight();
-    const bool maximized = isMaximized();
 
-    setBorders(QMarginsF(0, bar, 0, 0));
-    const qreal resize = maximized ? 0 : resizeArea();
-    setResizeOnlyBorders(QMarginsF(resize, resize, resize, resize));
-    setTitleBar(QRectF(0, 0, width, bar));
+    setBorders(QMarginsF(0, f.titleBarHeight, 0, 0));
+    setResizeOnlyBorders(QMarginsF(f.resizeArea, f.resizeArea, f.resizeArea, f.resizeArea));
+    setTitleBar(QRectF(0, 0, width, f.titleBarHeight));
+    setBorderRadius(KDecoration3::BorderRadius(f.cornerRadius));
+    setBorderOutline(f.outline ? KDecoration3::BorderOutline(T::Size::hairline, m_palette.outline, KDecoration3::BorderRadius(f.cornerRadius))
+                               : KDecoration3::BorderOutline());
+    setOpaque(isTitled() && isMaximized());
 
-    const qreal radius = maximized ? 0 : cornerRadius();
-    setBorderRadius(KDecoration3::BorderRadius(radius));
-    setBorderOutline(maximized ? KDecoration3::BorderOutline()
-                               : KDecoration3::BorderOutline(T::Size::hairline, m_palette.outline, KDecoration3::BorderRadius(radius)));
-    setOpaque(maximized);
-
-    m_buttons->setPos(QPointF(buttonLeadingInset(), (bar - buttonDiameter()) / 2));
+    if (m_buttons) {
+        m_buttons->setPos(QPointF(buttonLeadingInset(), (f.titleBarHeight - buttonDiameter()) / 2));
+    }
 }
 
 void Decoration::updateShadow()
 {
     const auto spec = window()->isActive() ? T::Shadows::window : T::Shadows::popover;
-    const ShadowImage shadowImage = makeShadow(cornerRadius(), spec.blur, spec.offsetY, m_palette.shadow);
+    const ShadowImage shadowImage = makeShadow(frame().cornerRadius, spec.blur, spec.offsetY, m_palette.shadow);
     auto shadow = std::make_shared<KDecoration3::DecorationShadow>();
     shadow->setShadow(shadowImage.image);
     shadow->setPadding(shadowImage.padding);
@@ -102,7 +113,7 @@ void Decoration::updateShadow()
 
 void Decoration::setButtonsHovered(bool hovered)
 {
-    if (m_buttonsHovered == hovered) {
+    if (!m_buttons || m_buttonsHovered == hovered) {
         return;
     }
     m_buttonsHovered = hovered;
@@ -112,7 +123,7 @@ void Decoration::setButtonsHovered(bool hovered)
 void Decoration::hoverMoveEvent(QHoverEvent *event)
 {
     // Hovering anywhere over the three lights shows all glyphs, like the reference.
-    setButtonsHovered(m_buttons->geometry().adjusted(-2, -2, 2, 2).contains(event->position()));
+    setButtonsHovered(m_buttons && m_buttons->geometry().adjusted(-2, -2, 2, 2).contains(event->position()));
     KDecoration3::Decoration::hoverMoveEvent(event);
 }
 
@@ -124,8 +135,11 @@ void Decoration::hoverLeaveEvent(QHoverEvent *event)
 
 void Decoration::paint(QPainter *painter, const QRectF &repaintArea)
 {
+    if (!isTitled()) {
+        return; // shadow only: the app draws its own frame
+    }
     const QRectF bar = titleBar();
-    const qreal radius = isMaximized() ? 0 : cornerRadius();
+    const qreal radius = frame().cornerRadius;
 
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing);

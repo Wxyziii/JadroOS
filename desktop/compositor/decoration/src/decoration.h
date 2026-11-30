@@ -43,6 +43,8 @@ private:
     void updateShadow();
     void setButtonsHovered(bool hovered);
     bool isMaximized() const;
+    bool isTitled() const;
+    FrameSpec frame() const;
 
     KDecoration3::DecorationButtonGroup *m_buttons = nullptr;
     Palette m_palette;

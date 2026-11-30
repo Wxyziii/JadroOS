@@ -75,6 +75,40 @@ private Q_SLOTS:
         QCOMPARE(titleFont().weight(), QFont::DemiBold);
     }
 
+    void titledFrame()
+    {
+        const FrameSpec f = frameFor(true, false);
+        QCOMPARE(f.titleBarHeight, titleBarHeight());
+        QCOMPARE(f.cornerRadius, cornerRadius());
+        QCOMPARE(f.resizeArea, resizeArea());
+        QVERIFY(f.buttons);
+        QVERIFY(f.outline);
+    }
+
+    void maximizedFrameIsSquare()
+    {
+        const FrameSpec f = frameFor(true, true);
+        QCOMPARE(f.titleBarHeight, titleBarHeight());
+        QCOMPARE(f.cornerRadius, 0.0);
+        QCOMPARE(f.resizeArea, 0.0);
+        QVERIFY(f.buttons);
+        QVERIFY(!f.outline);
+    }
+
+    void shadowOnlyFrameHasNoTitleBarOrButtons()
+    {
+        // Codex review on PR #11: KWin uses the shadow style around client-side decorated windows.
+        const FrameSpec f = frameFor(false, false);
+        QCOMPARE(f.titleBarHeight, 0.0);
+        QVERIFY(!f.buttons);
+        QVERIFY(!f.outline);
+        QCOMPARE(f.cornerRadius, 0.0); // never clip the app's own corners
+        QCOMPARE(f.resizeArea, resizeArea());
+        const ShadowImage s = makeShadow(f.cornerRadius, T::Shadows::window.blur, T::Shadows::window.offsetY, QColor(0, 0, 0, 128));
+        QVERIFY(!s.image.isNull());
+        QCOMPARE(s.innerRect.size(), QSizeF(1, 1));
+    }
+
     void titleIsCenteredOnTheWindow()
     {
         const QFontMetricsF m(titleFont());

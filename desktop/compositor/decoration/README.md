@@ -9,12 +9,13 @@ The JadroOS KWin window decoration, a C++ KDecoration3 plugin with the id `org.j
 - **Title:** centered on the whole window. When it's too wide it moves right of the buttons, then gets elided. It never overlaps the lights.
 - **Shape:** rounded corners (`Tokens.radius.large`) and a hairline outline. KWin rounds the content's bottom corners from the decoration's border radius. Maximized windows have square corners and no outline.
 - **Shadow:** soft, from `Tokens.shadow.window` for the active window and the smaller `shadow.popover` for inactive windows. The shadow color is `color.shadow`.
+- **Shadow-only style:** KWin can ask for this around windows that draw their own frame (client-side decorations). Then there's no title bar, no buttons, no outline and no corner clipping, only the shadow.
 - **Light/dark:** follows the window's color scheme (KWin gives each decoration its window's palette). The shell's appearance switch (T1.1) and the system color scheme are tied together later (T1.6/T4.7).
 - **Tokens:** every color and size comes from `desktop/design-system/cpp/jadro/tokens.h`, generated from `tokens.json` like `Tokens.qml`.
 
 ## Build and test
 
-Needs `qt6-base`, `kdecoration`, `kcoreaddons`, `extra-cmake-modules`, `cmake` and `ninja` (all already in the dev VM).
+Needs `qt6-base`, `kdecoration`, `kcoreaddons`, `extra-cmake-modules`, `cmake` and `ninja` (all already in the dev VM). `wayland` (client library plus `wayland-scanner`) is optional and only used for the dev `jadro-fake-input` tool.
 
 ```sh
 cmake -S desktop/compositor/decoration -B build/decoration -G Ninja
@@ -31,7 +32,31 @@ desktop/compositor/decoration/dev/run-nested.sh          # light
 desktop/compositor/decoration/dev/run-nested.sh --dark   # dark color scheme (from tokens.json)
 ```
 
-The wrapper runs `tools/dev-nested.sh` with the plugin loaded straight from `build/decoration/plugins` (via `QT_PLUGIN_PATH`). It selects the decoration through a dev-only `kwinrc` layered in with `XDG_CONFIG_DIRS`. Nothing gets installed, and the host session isn't touched. It prints the command for opening test windows (`dev/TestWindow.qml`, arguments `"Title" [WIDTHxHEIGHT] [fixed]`).
+The wrapper runs `tools/dev-nested.sh` with the plugin loaded straight from `build/decoration/plugins` (via `QT_PLUGIN_PATH`). It selects the decoration through a dev-only `kwinrc` layered in with `XDG_CONFIG_DIRS`. Nothing gets installed, and the host session isn't touched. It prints the command for opening test windows (`dev/TestWindow.qml`, arguments `"Title" [WIDTHxHEIGHT] [fixed] [frameless]`). `dev/csd-window.py` opens a GTK3 header-bar window (client-side decorations).
+
+## Automated interaction test
+
+```sh
+desktop/compositor/decoration/dev/interaction-test.sh [--dark] [output-dir]
+```
+
+This drives the pointer in the nested session with `jadro-fake-input` (a dev-only client of KWin's fake-input protocol, built with the plugin, never installed). It arranges and reads windows with KWin scripts on the session's private D-Bus, and checks screenshot pixels. It prints PASS/FAIL for each item:
+
+1. Inactive lights are gray.
+2. Hovering an inactive window shows colors and glyphs, without activating it.
+3. Active lights are colored with no glyph.
+4. Zoom maximizes, and zoom again restores.
+5. Minimize minimizes.
+6. Dragging the right edge resizes.
+7. On a fixed-size window the zoom light is gray, and clicking it does nothing.
+8. Close closes the window.
+
+It exits 1 on any failure. It needs a Wayland desktop session (like `dev-nested.sh`), `qdbus6` and `ffmpeg`.
+
+### Manual checks (owner)
+
+- **Fractional scaling (125%, 150%):** the nested windowed KWin stays at scale 1 here (`kwin_wayland --scale` and `kscreen-doctor` have no effect on it), so check this in the dev VM's real session or on the laptop. Things to look at: sharp light edges, centered glyphs, the hairline outline, and the corner shadow.
+- **The real JadroOS session** after T1.6 selects this decoration by default.
 
 ## Files
 
@@ -41,7 +66,8 @@ The wrapper runs `tools/dev-nested.sh` with the plugin loaded straight from `bui
 | `src/decoration.*`, `src/button.*` | The KDecoration3 `Decoration` and `DecorationButton` subclasses |
 | `src/plugin.cpp`, `metadata.json` | Plugin factory and metadata |
 | `tests/test_style.cpp` | Qt Test unit tests |
-| `dev/` | Nested-session wrapper, dev `kwinrc`, dev color scheme writer, test window |
+| `dev/` | Nested-session wrapper, dev `kwinrc`, dev color scheme writer, test windows (Qt and GTK CSD), interaction test |
+| `dev/fake-input/` | `jadro-fake-input`: dev-only pointer driver for the nested session (KWin fake input) |
 
 ## Not yet
 
