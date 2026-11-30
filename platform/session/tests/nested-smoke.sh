@@ -41,6 +41,10 @@ set -euo pipefail
 [[ $1 == --drm ]]
 shift
 [[ $XDG_CONFIG_HOME == "$JADRO_TEST_DIR/config/jadroos" ]]
+data_dir=${XDG_DATA_DIRS%%:*}
+[[ $data_dir == "$XDG_RUNTIME_DIR"/jadro-data.* ]]
+[[ -L $data_dir/kwin/effects/org.jadroos.minimize ]]
+printf '%s\n' "$data_dir" > "$JADRO_TEST_DIR/data-dir"
 printf '%s\n' "$DBUS_SESSION_BUS_ADDRESS" > "$JADRO_TEST_DIR/bus"
 exec /usr/bin/kwin_wayland --wayland-display "$JADRO_TEST_PARENT_DISPLAY" \
     --socket "$JADRO_TEST_DIR/wayland" --no-lockscreen "$@"
@@ -98,6 +102,30 @@ name_owner() {
 profile="$XDG_CONFIG_HOME/jadroos"
 [[ -f $profile/kwinrc && -f $profile/kglobalshortcutsrc ]]
 export DBUS_SESSION_BUS_ADDRESS="$bus" WAYLAND_DISPLAY="$scratch/wayland"
+
+effect_loaded() {
+    qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.isEffectLoaded "$1"
+}
+[[ $(effect_loaded org.jadroos.minimize) == true ]]
+[[ $(effect_loaded squash) == false && $(effect_loaded magiclamp) == false ]]
+
+appearance() {
+    quickshell --path "$repo/desktop/shell/shell.qml" ipc call appearance "$@"
+}
+for reduced in true false; do
+    appearance reduceMotion "$reduced" >/dev/null
+    for ((attempt = 0; attempt < 30; attempt++)); do
+        [[ $(appearance compositorReduceMotion) != "$reduced" ]] || break
+        sleep 0.1
+    done
+    [[ $(appearance compositorReduceMotion) == "$reduced" ]]
+    [[ $(kreadconfig6 --file "$profile/kwinrc" --group Effect-org.jadroos.minimize \
+        --key ReduceMotion) == "$reduced" ]]
+done
+busctl --address="$bus" call org.kde.KWin /Effects org.kde.kwin.Effects \
+    reconfigureEffect s org.jadroos.minimize
+[[ $(effect_loaded org.jadroos.minimize) == true ]]
+printf 'JadroOS Minimize-to-Dock is loaded without Squash or Magic Lamp. Reduced motion reached the shared KWin profile.\n'
 desktop_property() {
     qdbus6 org.kde.KWin /VirtualDesktopManager "org.kde.KWin.VirtualDesktopManager.$1"
 }
@@ -256,6 +284,6 @@ wait "$launcher"
 launcher=
 rg -Fxq -- "--user stop $units" "$scratch/services"
 rg -q -- '^--user unset-environment ' "$scratch/services"
-[[ ! -S $scratch/wayland ]]
+[[ ! -S $scratch/wayland && ! -e $(<"$scratch/data-dir") ]]
 [[ $(sha256sum -- "$XDG_CONFIG_HOME/"{kwinrc,kglobalshortcutsrc}) == "$stock_hashes" ]]
 printf 'Session guard, KWin/XWayland environment, Quickshell load, portal settings, and logout passed.\n'
