@@ -21,6 +21,10 @@ jobs:
           persist-credentials: false
       - name: Check repository structure
         run: python3 scripts/check_repo.py
+      - name: Check generated design tokens
+        run: python3 desktop/design-system/generate_tokens.py --check
+      - name: Test design token generator
+        run: python3 -m unittest discover -s desktop/design-system/tests
 
   desktop:
     runs-on: ubuntu-latest
@@ -44,6 +48,25 @@ jobs:
         run: |
           /usr/lib/qt6/bin/qmltestrunner -import desktop/design-system/qml -input desktop/shell/tests
           /usr/lib/qt6/bin/qmltestrunner -import desktop/design-system/qml -input desktop/design-system/tests
+
+  decoration:
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    timeout-minutes: 20
+    steps:
+      - name: Install dependencies
+        run: pacman -Syu --noconfirm --needed git gcc cmake ninja qt6-base kdecoration kcoreaddons extra-cmake-modules
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Configure and build KDecoration3 plugin
+        run: |
+          cmake -S desktop/compositor/decoration -B build/decoration -G Ninja
+          cmake --build build/decoration
+      - name: Test decoration
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build/decoration --output-on-failure --no-tests=error
 
   services:
     runs-on: ubuntu-latest
