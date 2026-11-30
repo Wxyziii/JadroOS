@@ -8,8 +8,7 @@
 #   cmake -S desktop/compositor/decoration -B build/decoration -G Ninja && cmake --build build/decoration
 #   desktop/compositor/tabbox/tests/nested/switcher-test.sh [--dark] [output-dir]
 #
-# Alt+Tab needs KWin's global shortcuts, which tools/dev-nested.sh turns off. Until it has an
-# option for that, this test runs a temporary copy of it without --no-global-shortcuts.
+# Opt in to KWin shortcuts in the private nested session.
 set -euo pipefail
 
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -41,15 +40,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Temporary launcher: tools/dev-nested.sh with global shortcuts on, paths pointing at the repo.
-mkdir -p -- "$work/tools"
-sed -e 's/ --no-global-shortcuts//' -e "s|\"\$script_dir/\.\./desktop/|\"$repo/desktop/|g" \
-    "$repo/tools/dev-nested.sh" > "$work/tools/dev-nested.sh"
-chmod +x "$work/tools/dev-nested.sh"
-grep -q -- '--no-global-shortcuts' "$work/tools/dev-nested.sh" && { echo "switcher-test: couldn't enable global shortcuts" >&2; exit 1; }
-
 log=$work/session.log
-JADRO_DEV_NESTED="$work/tools/dev-nested.sh" QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="kwin_scripting=true" \
+JADRO_NESTED_GLOBAL_SHORTCUTS=1 QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="kwin_scripting=true" \
     timeout --kill-after=5s 300s "$repo/desktop/compositor/decoration/dev/run-nested.sh" "${flag[@]}" > "$log" 2>&1 &
 launcher=$!
 for ((i = 0; i < 150; i++)); do

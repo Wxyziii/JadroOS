@@ -27,7 +27,6 @@ if [[ ${1:-} == --desktop ]]; then
     [[ -n ${WAYLAND_DISPLAY:-} ]] || fail "KWin did not supply a Wayland display."
     dbus-update-activation-environment --systemd "${activation_vars[@]}"
     systemctl --user start "${session_units[@]}"
-    export QML_IMPORT_PATH="$design_import${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
     export QT_QPA_PLATFORM=wayland
     exec quickshell --path "$shell_config"
 fi
@@ -57,26 +56,40 @@ owner=$(busctl --user call org.freedesktop.DBus /org/freedesktop/DBus \
 # Leave the user manager's config path alone so other sessions retain theirs.
 XDG_CONFIG_HOME=$("$script_dir/install-defaults")
 export XDG_CONFIG_HOME
+switcher="$root/desktop/compositor/tabbox/org.jadroos.switcher"
+outline="$root/desktop/compositor/outline"
+[[ -r $switcher/metadata.json && -r $switcher/contents/ui/main.qml &&
+   -r $switcher/contents/ui/SwitcherView.qml && -r $outline/outline.qml && -r $outline/OutlineView.qml ]] ||
+    fail "Install the KWin switcher and outline assets. See platform/session/README.md."
+export QML_IMPORT_PATH="$design_import${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 plugin_root="${XDG_DATA_HOME:-$HOME/.local/share}/jadroos/lib/qt6/plugins"
 
 # KDE is the second desktop identifier so portal discovery can use kde-portals.conf.
 export XDG_CURRENT_DESKTOP=JadroOS:KDE XDG_SESSION_DESKTOP=JadroOS XDG_SESSION_TYPE=wayland
 export PATH="$script_dir:$PATH" JADRO_SESSION_STARTING=1
 
+session_data=$(mktemp -d -- "$XDG_RUNTIME_DIR/jadro-data.XXXXXXXX")
 kwin_pid=
 cleanup() {
     trap '' HUP INT TERM
     if [[ -n $kwin_pid ]]; then
         kill "$kwin_pid" 2>/dev/null || true
         wait "$kwin_pid" 2>/dev/null || true
+        systemctl --user stop "${session_units[@]}" || true
+        systemctl --user unset-environment "${activation_vars[@]}" || true
     fi
-    systemctl --user stop "${session_units[@]}" || true
-    systemctl --user unset-environment "${activation_vars[@]}" || true
+    rm -r -- "$session_data"
 }
 trap cleanup EXIT
 trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
+
+# KWin resolves package IDs and outline QML relative to its data directories.
+mkdir -p -- "$session_data/kwin/tabbox" "$session_data/kwin/outline/jadroos"
+ln -s -- "$switcher" "$session_data/kwin/tabbox/org.jadroos.switcher"
+ln -s -- "$outline/outline.qml" "$outline/OutlineView.qml" "$session_data/kwin/outline/jadroos/"
+export XDG_DATA_DIRS="$session_data:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 
 QT_PLUGIN_PATH="$plugin_root${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}" kwin_wayland --drm --xwayland --exit-with-session 'jadro-session --desktop' &
 kwin_pid=$!

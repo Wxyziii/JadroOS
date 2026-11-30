@@ -17,3 +17,7 @@ The workflow uses a read-only token, full commit SHAs for actions, and ephemeral
 runners. Checkout leaves no token in the repository configuration. CI and
 release workflow changes require cross-review. The owner configures branch
 protection once checks run reliably. See [testing.md](../../docs/engineering/testing.md).
+
+The desktop job also runs the switcher and outline Qt Quick suites and lints
+their standalone views. The KWin-hosted entry points are exercised in the
+nested dev VM.

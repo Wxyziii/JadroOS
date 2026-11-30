@@ -32,3 +32,6 @@ Run these tools from a Plasma Wayland session in the dev VM. The launcher needs
 
 Run `tools/tests/nested-smoke.sh` in the dev VM to check launch, PNG capture,
 cleanup, and failure handling. The test also needs `rg`.
+
+Set `JADRO_NESTED_GLOBAL_SHORTCUTS=1` to enable KWin shortcuts on the
+private nested session. Use this when testing the Alt+Tab switcher.
