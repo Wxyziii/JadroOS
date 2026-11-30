@@ -65,9 +65,14 @@ done
 [[ -n ${DBUS_SESSION_BUS_ADDRESS:-} ]] || fail "Timed out waiting for the private D-Bus address."
 export DBUS_SESSION_BUS_ADDRESS
 
+shortcut_flags=(--no-global-shortcuts)
+if [[ ${JADRO_NESTED_GLOBAL_SHORTCUTS:-0} == 1 ]]; then
+    shortcut_flags=()
+fi
+
 # KWin selects windowed mode when given the parent Wayland display.
 kwin_wayland --wayland-display "$WAYLAND_DISPLAY" --socket "$socket" \
-    --width 1024 --height 768 --no-lockscreen --no-global-shortcuts --no-kactivities &
+    --width 1024 --height 768 --no-lockscreen "${shortcut_flags[@]}" --no-kactivities &
 kwin_pid=$!
 for ((attempt = 0; attempt < 100; attempt++)); do
     [[ ! -S $socket ]] || break

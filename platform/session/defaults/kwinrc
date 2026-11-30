@@ -11,6 +11,11 @@ Placement=Smart
 ApplicationsMode=0
 SwitchingMode=0
 ShowTabBox=true
+LayoutName=org.jadroos.switcher
+HighlightWindows=false
+
+[Outline]
+QmlPath=kwin/outline/jadroos/outline.qml
 
 [Plugins]
 org.jadroos.snapEnabled=true

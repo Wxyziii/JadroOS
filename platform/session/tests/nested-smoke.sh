@@ -4,10 +4,15 @@ set -euo pipefail
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
 [[ -n ${WAYLAND_DISPLAY:-} && -d ${XDG_RUNTIME_DIR:-} ]] ||
     { printf 'Run from the dev VM Wayland desktop.\n' >&2; exit 1; }
-scratch=$(mktemp -d -- "$XDG_RUNTIME_DIR/jadro-test.XXXXXXXX")
+scratch=$(mktemp -d -- "$XDG_RUNTIME_DIR/jadro.XXXXXXXX")
 launcher=
 client=
+second_client=
 cleanup() {
+    if [[ -n $second_client ]]; then
+        kill "$second_client" 2>/dev/null || true
+        wait "$second_client" 2>/dev/null || true
+    fi
     if [[ -n $client ]]; then
         kill "$client" 2>/dev/null || true
         wait "$client" 2>/dev/null || true
@@ -61,6 +66,9 @@ if "$repo/platform/session/jadro-session" > "$scratch/guard.log" 2>&1; then
 fi
 rg -q 'Log out of the current desktop' "$scratch/guard.log"
 
+if [[ -n ${4:-} ]]; then
+    export QML_IMPORT_TRACE=1
+fi
 QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES=kwin_scripting=true PATH="$scratch/bin:$PATH" timeout --kill-after=5s 45s dbus-run-session -- \
     env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET -u DISPLAY "$repo/platform/session/jadro-session" \
     > "$scratch/session.log" 2>&1 &
@@ -199,6 +207,50 @@ JSWORKSPACE
     shortcut Overview
     printf 'Four workspaces in one row, switching, moving a window, and opening Overview passed.\n'
 fi
+if [[ -n ${4:-} ]]; then
+    inject="${JADRO_DECORATION_BUILD:?Build the decoration and dev input driver first}/jadro-fake-input"
+    shortcut "Switch to Desktop 3"
+    /usr/lib/qt6/bin/qml --software "$repo/desktop/compositor/decoration/dev/TestWindow.qml" \
+        -- 'JadroOS second window' 390x240 > "$scratch/second-window.log" 2>&1 &
+    second_client=$!
+    sleep 1
+    "$inject" move 980 740 keydown alt sleep 150 key tab sleep 1200 keyup alt sleep 300 &
+    input=$!
+    sleep 0.8
+    "$repo/tools/screenshot-nested.sh" "$scratch" "$4"
+    wait "$input"
+    if ! rg -q 'org\.jadroos\.switcher/contents/ui/|SwitcherView\.qml' "$scratch/session.log"; then
+        rg -i 'switcher|tabbox|error' "$scratch/session.log" | tail -30 >&2
+        exit 1
+    fi
+
+    cat > "$scratch/outline-check.js" <<'JSOUTLINE'
+const window = workspace.windowList().find(window => window.caption === "JadroOS second window");
+window.frameGeometry = {x: 420, y: 220, width: 390, height: 268};
+workspace.activeWindow = window;
+JSOUTLINE
+    qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript \
+        "$scratch/outline-check.js" jadro-outline-test >/dev/null
+    qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.start
+    sleep 0.4
+    "$inject" move 580 234 press sleep 150 move 680 280 sleep 150 move 1023 380 \
+        sleep 1200 release sleep 300 &
+    input=$!
+    sleep 0.8
+    if [[ -n ${5:-} ]]; then
+        "$repo/tools/screenshot-nested.sh" "$scratch" "$5"
+    fi
+    wait "$input"
+    if ! rg -q '/(compositor/outline|kwin/outline/jadroos)/outline\.qml' "$scratch/session.log"; then
+        rg -i 'outline|error' "$scratch/session.log" | tail -30 >&2
+        exit 1
+    fi
+    if rg -i '(SwitcherView|outline|org.jadroos.switcher).*(:[0-9]+:[0-9]+:|is not installed|failed to load|TypeError)' "$scratch/session.log"; then
+        exit 1
+    fi
+    printf 'JadroOS session loaded its switcher and outline QML without reported errors.\n'
+fi
+
 WAYLAND_DISPLAY="$scratch/wayland" quickshell kill --path "$repo/desktop/shell/shell.qml"
 wait "$launcher"
 launcher=
