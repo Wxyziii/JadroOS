@@ -1,0 +1,11 @@
+{
+  "id": "/bench",
+  "name": "JadroOS local spike",
+  "short_name": "Spike",
+  "start_url": "/bench",
+  "scope": "/",
+  "display": "standalone",
+  "icons": [
+    {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml"}
+  ]
+}

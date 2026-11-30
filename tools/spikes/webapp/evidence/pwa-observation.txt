@@ -1,0 +1,4 @@
+Installed local PWA: badgeCount 0, no file handlers
+Launched target: true
+Scratch entry: chrome-olbbmcddmdlehcmafcdeofniaommnjeb-Default.desktop
+Private-pipe uninstall completed, exit 0
