@@ -56,4 +56,4 @@ It slows animations 20× (KDE's animation speed in the session's own config) so 
 
 Not covered: several monitors (KWin picks the nearest Dock), fractional scaling, the Dock auto-hiding (not built yet).
 
-In the real session, Codex's session work installs the package as `kwin/effects/org.jadroos.minimize`, enables it (`[Plugins] org.jadroos.minimizeEnabled=true`, `squashEnabled=false`, `magiclampEnabled=false`) and runs the unit tests in CI.
+In the real session, Codex's session work (#30) installs the package as `kwin/effects/org.jadroos.minimize`, enables it (`[Plugins] org.jadroos.minimizeEnabled=true`, `squashEnabled=false`, `magiclampEnabled=false`) and runs the unit tests in CI.
