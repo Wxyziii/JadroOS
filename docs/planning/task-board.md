@@ -35,8 +35,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T1.1 Wallpaper | Claude | done | PR #9 |
 | T1.2 Menu bar v1 | Claude | todo | |
 | T1.3 Dock v1 | Claude | todo | |
-| T1.4 Window decoration | Claude | in review | |
-| T1.5 JadroOS session | Codex | in review | PR #10 |
+| T1.4 Window decoration | Claude | in review | PR #11 |
 | T1.6 Session defaults | Codex | todo | |
 
 ### Phase 2: Window management
