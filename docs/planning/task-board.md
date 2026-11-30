@@ -21,7 +21,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | Ticket | Owner | Status | PR |
 |---|---|---|---|
 | T0.1 Merge foundation | Owner | done | PR #1 |
-| T0.2 License | Owner | todo | |
+| T0.2 License | Owner | in review | Licensing PR |
 | T0.3 Dev VM + agents | Owner | done | PR #2 |
 | T0.4 `dev-nested.sh` + screenshot script | Codex | done | PR #3 |
 | T0.5 Spike: window list under KWin | Codex | done | PR #8 |
