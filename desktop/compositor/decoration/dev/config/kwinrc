@@ -23,6 +23,9 @@ org.jadroos.snapEnabled=true
 magiclampEnabled=true
 org.jadroos.minimizeEnabled=false
 squashEnabled=false
+# Mission Control (T2.5) instead of KDE's Overview.
+org.jadroos.missioncontrolEnabled=true
+overviewEnabled=false
 
 # motion.duration.window (the shell writes it too).
 [Effect-magiclamp]

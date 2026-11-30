@@ -1,4 +1,4 @@
-// Shell settings that KWin's minimize animation (T2.4) follows.
+// Shell settings that KWin's minimize animation (T2.4) and Mission Control (T2.5) follow.
 //
 // Minimizing into the Dock uses KWin's Magic Lamp (Genie style) for motion.duration.window ms.
 // With Reduce motion on, the shell swaps in JadroOS's own effect (org.jadroos.minimize), which
@@ -25,6 +25,7 @@ Item {
 
     readonly property string genie: "magiclamp"
     readonly property string jadro: "org.jadroos.minimize"
+    readonly property string missionControl: "org.jadroos.missioncontrol"
     // tokens.json motion.duration.window (Tokens.motion.window reads 0 while Reduce motion is
     // on, and Magic Lamp is configured for when it's off). The nested test checks they match.
     readonly property int genieDuration: 400
@@ -63,8 +64,11 @@ Item {
         const other = on ? genie : jadro
         pendingValue = wanted()
         pendingEffect = use
-        // The effect reads ReduceMotion when it loads, so that one is always written first.
-        let list = [writeConfig("Effect-org.jadroos.minimize", "ReduceMotion", "bool", on ? "true" : "false")]
+        // The effects read ReduceMotion when they load or reload, so it's always written first.
+        let list = [
+            writeConfig("Effect-org.jadroos.minimize", "ReduceMotion", "bool", on ? "true" : "false"),
+            writeConfig("Effect-org.jadroos.missioncontrol", "ReduceMotion", "bool", on ? "true" : "false")
+        ]
         if (writeFiles) {
             list = list.concat([
                 writeConfig("Effect-magiclamp", "AnimationDuration", "number", String(genieDuration)),
@@ -76,7 +80,9 @@ Item {
             effectsCall("unloadEffect", other),
             // Unloading and loading again makes KWin read the effect's config afresh.
             effectsCall("unloadEffect", use),
-            effectsCall("loadEffect", use)
+            effectsCall("loadEffect", use),
+            // Mission Control (T2.5) cross-fades instead of moving windows.
+            effectsCall("reconfigureEffect", missionControl)
         ])
         next()
     }

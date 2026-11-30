@@ -39,6 +39,12 @@ ln -s -- "$repo/desktop/compositor/outline/outline.qml" "$config_dir/data/kwin/o
 ln -s -- "$repo/desktop/compositor/outline/OutlineView.qml" "$config_dir/data/kwin/outline/jadroos/OutlineView.qml"
 printf '\n[Outline]\nQmlPath=kwin/outline/jadroos/outline.qml\n' >> "$config_dir/kwinrc"
 python3 "$here/write-kdeglobals.py" "$mode" "$config_dir/kdeglobals"
+# JADRO_ANIMATION_FACTOR slows (or speeds) KDE's animations from the start; QML effects read
+# it once (through Kirigami) when KWin starts. Tests use it to catch animations mid-way.
+if [[ -n ${JADRO_ANIMATION_FACTOR:-} ]]; then
+    [[ $JADRO_ANIMATION_FACTOR =~ ^[0-9]+([.][0-9]+)?$ ]] || fail "JADRO_ANIMATION_FACTOR must be a number."
+    printf '\n[KDE]\nAnimationDurationFactor=%s\n' "$JADRO_ANIMATION_FACTOR" >> "$config_dir/kdeglobals"
+fi
 
 # The window switcher theme (T2.1) is found through XDG_DATA_DIRS as kwin/tabbox/<id>.
 mkdir -p -- "$config_dir/data/kwin/tabbox"
@@ -49,6 +55,8 @@ ln -s -- "$repo/desktop/compositor/scripts/snap" "$config_dir/data/kwin/scripts/
 # The minimize-to-Dock effect (T2.4), which the shell loads while Reduce motion is on.
 mkdir -p -- "$config_dir/data/kwin/effects"
 ln -s -- "$repo/desktop/compositor/effects/org.jadroos.minimize" "$config_dir/data/kwin/effects/org.jadroos.minimize"
+# Mission Control (T2.5), enabled in config/kwinrc.
+ln -s -- "$repo/desktop/compositor/effects/org.jadroos.missioncontrol" "$config_dir/data/kwin/effects/org.jadroos.missioncontrol"
 
 export QT_PLUGIN_PATH="$build/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
 export XDG_CONFIG_DIRS="$config_dir:${XDG_CONFIG_DIRS:-/etc/xdg}"

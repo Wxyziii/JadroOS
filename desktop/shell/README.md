@@ -113,7 +113,7 @@ Pinned apps that aren't installed are skipped and reported as `missingPins` in `
 | `DockSurface.qml`, `DockItem.qml` | Dock visuals: panel, icons with running dots and launching pulse, separator, magnification, name label, keyboard focus |
 | `DockModel.qml`, `Magnifier.qml` | Dock logic (unit-tested): pinned + running apps with a separator; magnification falloff |
 | `DockData.qml` | Dock data and actions: pinned config, KDE task model windows, launch from desktop entries, activate the most recent window; tells KWin where each window's icon is (for the minimize animation, T2.4) |
-| `CompositorSettings.qml` | Passes reduce motion on to KWin's JadroOS minimize effect (`kwinrc` + effect reload over D-Bus) |
+| `CompositorSettings.qml` | Picks KWin's minimize effect (Magic Lamp, or the cross-fade with Reduce motion) and passes Reduce motion to Mission Control (`kwinrc` + D-Bus) |
 | `defaults/dock.json` | Default pinned apps and magnification |
 | `TopBarSurface.qml` | The menu bar's material strip. Plain Qt Quick (no Quickshell types) so Qt Quick Test can load it |
 | `tests/` | Qt Quick tests (surfaces, appearance, wallpaper, menu bar, menus, About, Dock); `tests/nested/` end-to-end tests in the nested KWin session (menu bar, Dock) |
