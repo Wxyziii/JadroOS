@@ -33,7 +33,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | Ticket | Owner | Status | PR |
 |---|---|---|---|
 | T1.1 Wallpaper | Claude | done | PR #9 |
-| T1.2 Menu bar v1 | Claude | todo | |
+| T1.2 Menu bar v1 | Claude | in review | |
 | T1.3 Dock v1 | Claude | todo | |
 | T1.4 Window decoration | Claude | in review | PR #11 |
 | T1.4 CI integration follow-up | Codex | in review | PR #12 |
