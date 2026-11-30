@@ -137,10 +137,11 @@ if [[ $custom_minimize == 1 ]]; then
     expect_effect squash
     appearance reduceMotion true >/dev/null
     for ((attempt = 0; attempt < 30; attempt++)); do
-        rg -q '"reduceMotion"\s*:\s*true' "$XDG_STATE_HOME" && break
+        [[ $(appearance compositorReduceMotion) == true ]] && break
         sleep 0.1
     done
-    rg -q '"reduceMotion"\s*:\s*true' "$XDG_STATE_HOME"
+    [[ $(appearance compositorReduceMotion) == true ]]
+    [[ $(config_value Effect-org.jadroos.missioncontrol ReduceMotion) == true ]]
     [[ $(appearance minimizeEffect) == '' ]]
     expect_effect squash
     [[ $(config_value Plugins squashEnabled) == true ]]
