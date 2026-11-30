@@ -90,7 +90,7 @@ and explicit opt-outs remain user-managed. To customize a managed profile,
 log out and set `ManageMinimizeEffect=false` before editing KWin's effect keys.
 
 KWin and Quickshell share the JadroOS profile. In managed profiles the shell
-writes its Reduce Motion choice with `kwriteconfig6`, then uses the private
+writes its Reduce Motion choice with `kwriteconfig6`, then uses the
 session's D-Bus connection to unload competing effects before loading the
 selected one. It leaves the configured Magic Lamp duration alone. Arch's
 `kconfig` supplies the read/write tools, `dbus` supplies `dbus-send`, and
