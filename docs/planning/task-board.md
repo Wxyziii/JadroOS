@@ -27,12 +27,12 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T0.5 Spike: window list under KWin | Codex | in review | PR #8 |
 | T0.6 CI | Codex | done | PR #5 |
 | T0.7 Design tokens | Claude | done | PR #4 |
-| T0.8 Shell skeleton | Claude | in review | PR #6 |
+| T0.8 Shell skeleton | Claude | done | PR #6 |
 
 ### Phase 1: Desktop core
 | Ticket | Owner | Status | PR |
 |---|---|---|---|
-| T1.1 Wallpaper | Claude | todo | |
+| T1.1 Wallpaper | Claude | in review | PR #9 |
 | T1.2 Menu bar v1 | Claude | todo | |
 | T1.3 Dock v1 | Claude | todo | |
 | T1.4 Window decoration | Claude | todo | |

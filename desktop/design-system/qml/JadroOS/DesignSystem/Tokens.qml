@@ -44,6 +44,11 @@ QtObject {
         required property color trafficInactive
         required property color trafficGlyph
         required property color shadow
+        required property color wallpaperBase
+        required property color wallpaperDeep
+        required property color wallpaperGlowWarm
+        required property color wallpaperGlowCool
+        required property color wallpaperRibbon
     }
     component MaterialSet: QtObject {
         required property color bar
@@ -174,6 +179,11 @@ QtObject {
         trafficInactive: "#2e000000"
         trafficGlyph: "#99000000"
         shadow: "#40000000"
+        wallpaperBase: "#ffdce6f2"
+        wallpaperDeep: "#ff9db8dc"
+        wallpaperGlowWarm: "#fff6c9a8"
+        wallpaperGlowCool: "#ffb7d9e8"
+        wallpaperRibbon: "#ffffffff"
     }
     readonly property ColorSet _darkColors: ColorSet {
         windowBackground: "#ff2a2a2d"
@@ -200,6 +210,11 @@ QtObject {
         trafficInactive: "#2effffff"
         trafficGlyph: "#99000000"
         shadow: "#80000000"
+        wallpaperBase: "#ff0e1424"
+        wallpaperDeep: "#ff1b2547"
+        wallpaperGlowWarm: "#ff6a3a5c"
+        wallpaperGlowCool: "#ff1d5a73"
+        wallpaperRibbon: "#ff6a86c8"
     }
     readonly property ColorSet _lightHighContrastColors: ColorSet {
         windowBackground: "#ffececee"
@@ -226,6 +241,11 @@ QtObject {
         trafficInactive: "#2e000000"
         trafficGlyph: "#99000000"
         shadow: "#40000000"
+        wallpaperBase: "#ffdce6f2"
+        wallpaperDeep: "#ff9db8dc"
+        wallpaperGlowWarm: "#fff6c9a8"
+        wallpaperGlowCool: "#ffb7d9e8"
+        wallpaperRibbon: "#ffffffff"
     }
     readonly property ColorSet _darkHighContrastColors: ColorSet {
         windowBackground: "#ff2a2a2d"
@@ -252,6 +272,11 @@ QtObject {
         trafficInactive: "#2effffff"
         trafficGlyph: "#99000000"
         shadow: "#80000000"
+        wallpaperBase: "#ff0e1424"
+        wallpaperDeep: "#ff1b2547"
+        wallpaperGlowWarm: "#ff6a3a5c"
+        wallpaperGlowCool: "#ff1d5a73"
+        wallpaperRibbon: "#ff6a86c8"
     }
     // Materials turn opaque with reduceTransparency or highContrast; layout never changes.
     readonly property MaterialSet _lightMaterials: MaterialSet {

@@ -38,6 +38,12 @@ jobs:
           cmake --build build
       - name: Lint shell QML
         run: bash scripts/lint_shell.sh
+      - name: Run Qt Quick tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          /usr/lib/qt6/bin/qmltestrunner -import desktop/design-system/qml -input desktop/shell/tests
+          /usr/lib/qt6/bin/qmltestrunner -import desktop/design-system/qml -input desktop/design-system/tests
 
   services:
     runs-on: ubuntu-latest
