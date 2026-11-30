@@ -18,7 +18,12 @@ HighlightWindows=false
 # JadroOS Snap script (T2.2), loaded from the repo by run-nested.sh.
 [Plugins]
 org.jadroos.snapEnabled=true
-# Minimize to Dock (T2.4) instead of KWin's own minimize effects (same exclusive category).
-org.jadroos.minimizeEnabled=true
+# Minimize to Dock (T2.4): Magic Lamp (Genie style) into the Dock icons. The shell swaps in
+# org.jadroos.minimize (a cross-fade) while Reduce motion is on.
+magiclampEnabled=true
+org.jadroos.minimizeEnabled=false
 squashEnabled=false
-magiclampEnabled=false
+
+# motion.duration.window (the shell writes it too).
+[Effect-magiclamp]
+AnimationDuration=400

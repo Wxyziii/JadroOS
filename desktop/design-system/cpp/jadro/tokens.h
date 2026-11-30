@@ -249,6 +249,7 @@ namespace Motion
 inline constexpr int fast = 150;
 inline constexpr int normal = 200;
 inline constexpr int slow = 250;
+inline constexpr int window = 400;
 }
 
 struct TextStyle {

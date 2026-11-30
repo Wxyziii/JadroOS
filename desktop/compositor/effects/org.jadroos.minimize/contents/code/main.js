@@ -1,5 +1,8 @@
-// JadroOS minimize to Dock (T2.4): a minimized window shrinks into its Dock icon and a
-// restored one grows back out of it, like the "Scale" minimize effect on the reference.
+// JadroOS minimize to Dock (T2.4), Scale style: a minimized window shrinks into its Dock icon
+// and a restored one grows back out of it, like the reference's "Scale" minimize effect.
+//
+// The session's default is KWin's Magic Lamp (Genie style, same Dock icon targets). The shell
+// switches to this effect when Reduce motion is on, where it cross-fades (see the README).
 //
 // Motion follows Apple's guidance: brief, starting the moment it's asked for (an ease-out that
 // approximates a critically damped spring, no slow wind-up), interruptible, and optional.
@@ -14,9 +17,9 @@
 "use strict";
 
 const jadroMinimize = {
-    // From desktop/design-system/tokens.json (tests check they match): motion.duration.normal
+    // From desktop/design-system/tokens.json (tests check they match): motion.duration.window
     // for the move, motion.duration.fast for the cross-fade, size.dockIcon for the fallback.
-    moveDuration: 200,
+    moveDuration: 400,
     fadeDuration: 150,
     fallbackIconSize: 56,
 
