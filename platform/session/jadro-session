@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+fail() {
+    printf 'jadro-session: %s\n' "$*" >&2
+    exit 1
+}
+
+script_dir=$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")
+root=$(realpath -- "$script_dir/../..")
+shell_config="$root/desktop/shell/shell.qml"
+design_import="$root/desktop/design-system/qml"
+
+session_units=(
+    plasma-kactivitymanagerd.service
+    plasma-kded6.service
+    plasma-polkit-agent.service
+    plasma-xdg-desktop-portal-kde.service
+    xdg-desktop-portal.service
+)
+activation_vars=(XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE WAYLAND_DISPLAY DISPLAY XAUTHORITY)
+
+if [[ ${1:-} == --desktop ]]; then
+    [[ ${JADRO_SESSION_STARTING:-} == 1 ]] || fail "Launch JadroOS from the Wayland session picker."
+    unset JADRO_SESSION_STARTING
+    # KWin supplies the child display variables, including XWayland's DISPLAY.
+    [[ -n ${WAYLAND_DISPLAY:-} ]] || fail "KWin did not supply a Wayland display."
+    dbus-update-activation-environment --systemd "${activation_vars[@]}"
+    systemctl --user start "${session_units[@]}"
+    export QML_IMPORT_PATH="$design_import${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+    export QT_QPA_PLATFORM=wayland
+    exec quickshell --path "$shell_config"
+fi
+
+(( $# == 0 )) || fail "Launch JadroOS from the Wayland session picker."
+(( EUID != 0 )) || fail "Run as the desktop user."
+[[ -z ${WAYLAND_DISPLAY:-} && -z ${DISPLAY:-} && -z ${WAYLAND_SOCKET:-} ]] ||
+    fail "Log out of the current desktop and select JadroOS at the login screen."
+[[ -d ${XDG_RUNTIME_DIR:-} ]] || fail "A login session with a user runtime directory is required."
+if [[ -z ${DBUS_SESSION_BUS_ADDRESS:-} ]]; then
+    [[ -S $XDG_RUNTIME_DIR/bus ]] || fail "The systemd user D-Bus socket is missing."
+    export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+fi
+[[ -r $shell_config && -r $design_import/JadroOS/DesignSystem/qmldir ]] ||
+    fail "The shell or its design-system module is missing under $root/desktop."
+[[ -r /usr/lib/qt6/qml/org/kde/taskmanager/qmldir ]] ||
+    fail "Install plasma-workspace for org.kde.taskmanager."
+for dependency in kwin_wayland Xwayland quickshell dbus-update-activation-environment busctl systemctl; do
+    command -v "$dependency" >/dev/null || fail "Missing $dependency. See platform/session/README.md."
+done
+owner=$(busctl --user call org.freedesktop.DBus /org/freedesktop/DBus \
+    org.freedesktop.DBus NameHasOwner s org.kde.KWin) ||
+    fail "Cannot query the user D-Bus session."
+[[ $owner == 'b false' ]] || fail "KWin is already running on this user's D-Bus session."
+
+# KDE is the second desktop identifier so portal discovery can use kde-portals.conf.
+export XDG_CURRENT_DESKTOP=JadroOS:KDE XDG_SESSION_DESKTOP=JadroOS XDG_SESSION_TYPE=wayland
+export PATH="$script_dir:$PATH" JADRO_SESSION_STARTING=1
+
+kwin_pid=
+cleanup() {
+    trap '' HUP INT TERM
+    if [[ -n $kwin_pid ]]; then
+        kill "$kwin_pid" 2>/dev/null || true
+        wait "$kwin_pid" 2>/dev/null || true
+    fi
+    systemctl --user stop "${session_units[@]}" || true
+    systemctl --user unset-environment "${activation_vars[@]}" || true
+}
+trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+kwin_wayland --drm --xwayland --exit-with-session 'jadro-session --desktop' &
+kwin_pid=$!
+wait "$kwin_pid"
