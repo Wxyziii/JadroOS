@@ -12,7 +12,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | Who | Next ticket(s) | Notes |
 |---|---|---|
 | Owner | Phase 1 login acceptance | Start JadroOS from the dev VM login screen, then verify the stock Plasma fallback |
-| Codex | T2.4 session and CI follow-up | T3.1 follows the Phase 1 exit gate and integration merge |
+| Codex | T2.4 Genie session alignment | T3.1 follows the Phase 1 exit gate |
 | Claude | T2.5 | Mission Control |
 
 ## Status
@@ -53,7 +53,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 ### Phase 3: Spotlight + AI handoff
 | Ticket | Owner | Status | PR |
 |---|---|---|---|
-| T3.1 Search contract | Codex | todo | |
+| T3.1 Search contract | Codex | blocked (Phase 1 display-manager acceptance) | |
 | T3.2 Search service (Rust) | Codex | todo | |
 | T3.3 Spotlight UI | Claude | todo | |
 | T3.4 Provider handoff adapter | Codex | todo | |

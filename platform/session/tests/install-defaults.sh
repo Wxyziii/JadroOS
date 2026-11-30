@@ -86,14 +86,39 @@ must_fail 'Cannot set [Plugins] magiclampEnabled' env PATH="$scratch/bin:$PATH" 
     XDG_CONFIG_HOME="$scratch/legacy" "$installer"
 cmp -- "$scratch/legacy-original" "$legacy/kwinrc"
 
-for choice in org.jadroos.minimizeEnabled=false squashEnabled=true magiclampEnabled=true; do
-    custom="$scratch/${choice%%=*}"
+for choice in org.jadroos.minimizeEnabled=false squashEnabled=true magiclampEnabled=true magiclampEnabled=false; do
+    custom="$scratch/$choice"
     mkdir -p -- "$custom/jadroos"
     printf '[Plugins]\n%s\n' "$choice" > "$custom/jadroos/kwinrc"
     custom_hash=$(sha256sum -- "$custom/jadroos/kwinrc")
     XDG_CONFIG_HOME="$custom" "$installer" >/dev/null
     [[ $(sha256sum -- "$custom/jadroos/kwinrc") == "$custom_hash" ]]
 done
+
+# Explicit opt-out and custom timing distinguish these profiles from PR #32's defaults.
+for customized_group in JadroOS Effect-magiclamp; do
+    custom="$scratch/$customized_group"
+    mkdir -p -- "$custom/jadroos"
+    printf '[Plugins]\norg.jadroos.minimizeEnabled=true\nsquashEnabled=false\nmagiclampEnabled=false\n' > "$custom/jadroos/kwinrc"
+    if [[ $customized_group == JadroOS ]]; then
+        printf '\n[JadroOS]\nManageMinimizeEffect=false\n' >> "$custom/jadroos/kwinrc"
+    else
+        printf '\n[Effect-magiclamp]\nAnimationDuration=725\n' >> "$custom/jadroos/kwinrc"
+    fi
+    custom_hash=$(sha256sum -- "$custom/jadroos/kwinrc")
+    XDG_CONFIG_HOME="$custom" "$installer" >/dev/null
+    [[ $(sha256sum -- "$custom/jadroos/kwinrc") == "$custom_hash" ]]
+done
+
+scale="$scratch/scale/jadroos"
+mkdir -p -- "$scale"
+cp -- "$scratch/legacy-original" "$scale/kwinrc"
+kwriteconfig6 --file "$scale/kwinrc" --group Plugins --key org.jadroos.minimizeEnabled true
+kwriteconfig6 --file "$scale/kwinrc" --group Plugins --key squashEnabled false
+kwriteconfig6 --file "$scale/kwinrc" --group Plugins --key magiclampEnabled false
+XDG_CONFIG_HOME="$scratch/scale" "$installer" >/dev/null
+[[ $(setting "$scale/kwinrc" magiclampEnabled) == true ]]
+[[ $(setting "$scale/kwinrc" org.jadroos.minimizeEnabled) == false ]]
 
 pids=()
 for attempt in {1..6}; do
@@ -103,9 +128,11 @@ done
 for pid in "${pids[@]}"; do
     wait "$pid"
 done
-[[ $(setting "$legacy/kwinrc" org.jadroos.minimizeEnabled) == true ]]
+[[ $(setting "$legacy/kwinrc" org.jadroos.minimizeEnabled) == false ]]
 [[ $(setting "$legacy/kwinrc" squashEnabled) == false ]]
-[[ $(setting "$legacy/kwinrc" magiclampEnabled) == false ]]
+[[ $(setting "$legacy/kwinrc" magiclampEnabled) == true ]]
+[[ $(kreadconfig6 --file "$legacy/kwinrc" --group Effect-magiclamp --key AnimationDuration) == 400 ]]
+[[ $(kreadconfig6 --file "$legacy/kwinrc" --group JadroOS --key ManageMinimizeEffect) == true ]]
 [[ $(setting "$legacy/kwinrc" org.jadroos.snapEnabled) == false ]]
 [[ $(setting "$legacy/kwinrc" blurEnabled) == true ]]
 [[ $(kreadconfig6 --file "$legacy/kwinrc" --group Desktops --key Name_1) == Work ]]

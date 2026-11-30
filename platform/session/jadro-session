@@ -27,7 +27,12 @@ if [[ ${1:-} == --desktop ]]; then
     [[ -n ${WAYLAND_DISPLAY:-} ]] || fail "KWin did not supply a Wayland display."
     dbus-update-activation-environment --systemd "${activation_vars[@]}"
     systemctl --user start "${session_units[@]}"
-    export QT_QPA_PLATFORM=wayland
+    # An absent marker denotes a user-managed minimize selection.
+    JADRO_MANAGE_MINIMIZE_EFFECT=false
+    if kreadconfig6 --file kwinrc --group JadroOS --key ManageMinimizeEffect --type bool; then
+        JADRO_MANAGE_MINIMIZE_EFFECT=true
+    fi
+    export JADRO_MANAGE_MINIMIZE_EFFECT QT_QPA_PLATFORM=wayland
     exec quickshell --path "$shell_config"
 fi
 

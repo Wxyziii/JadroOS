@@ -19,11 +19,17 @@ QmlPath=kwin/outline/jadroos/outline.qml
 
 [Plugins]
 org.jadroos.snapEnabled=true
-org.jadroos.minimizeEnabled=true
+org.jadroos.minimizeEnabled=false
 squashEnabled=false
-magiclampEnabled=false
+magiclampEnabled=true
 blurEnabled=false
 wobblywindowsEnabled=false
+
+[Effect-magiclamp]
+AnimationDuration=400
+
+[JadroOS]
+ManageMinimizeEffect=true
 
 [org.kde.kdecoration2]
 library=org.jadroos.decoration

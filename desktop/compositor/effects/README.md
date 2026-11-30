@@ -9,7 +9,7 @@ A minimized window pours into its Dock icon in the Genie style, the reference's 
 
 | | |
 |---|---|
-| Normally | KWin's **Magic Lamp** effect, set to `motion.duration.window` (400 ms) and scaled by KDE's global animation speed. It warps the window into the icon rectangle the Dock publishes. The owner chose it after trying it against a plain scale (T2.4 review). A script effect can't bend a window, and KDE maintains Magic Lamp, so it keeps working across KWin updates |
+| Normally | KWin's **Magic Lamp** effect, set to `motion.duration.window` (400 ms). It warps the window into the icon rectangle the Dock publishes. The owner chose it after trying it against a plain scale (T2.4 review). A script effect can't bend a window, and KDE maintains Magic Lamp, so it keeps working across KWin updates |
 | No Dock icon | The shell's own windows, or no Dock running: Magic Lamp warps the window toward the mouse pointer |
 | Reduce motion | The shell swaps in `org.jadroos.minimize`, which cross-fades in place for 150 ms (`motion.duration.fast`) |
 | Animations off | Turn on Reduce motion. KWin runs a duration set in Magic Lamp's config as is, so KDE's global animation speed, even "instant", doesn't change it |
@@ -34,9 +34,11 @@ How the pieces connect:
 - **Which effect:** the shell (`desktop/shell/CompositorSettings.qml`) writes the choice to `kwinrc`:
   - `[Plugins] magiclampEnabled` and `org.jadroos.minimizeEnabled`, so it holds when KWin restarts.
   - `[Effect-org.jadroos.minimize] ReduceMotion`.
-  - `[Effect-magiclamp] AnimationDuration` from the token.
 
-  It writes them with `kwriteconfig6`, then switches KWin over with `dbus-send`: it unloads the other effect, then unloads and loads the chosen one, so KWin reads its config afresh. Over IPC, `appearance minimizeEffect` and `appearance compositorReduceMotion` report what KWin was last given.
+  The session sets `[Effect-magiclamp] AnimationDuration` from the design
+  token. The shell switches effects only in managed profiles. It uses
+  `kwriteconfig6` for the preference and `dbus-send` to unload competing
+  effects before reloading the chosen one. Over IPC, `appearance minimizeEffect` and `appearance compositorReduceMotion` report what KWin was last given.
 
 | File | What it is |
 |---|---|
@@ -70,11 +72,11 @@ The decoration's `dev/run-nested.sh` makes `org.jadroos.minimize` available from
 
 The Scale style of `org.jadroos.minimize` is covered by the unit tests only.
 
-It slows animations 20× so screenshots catch them mid-way. That's KDE's animation speed for `org.jadroos.minimize`, and Magic Lamp's own duration setting for Magic Lamp, which ignores KDE's speed. In the nested session KWin only paints, and so only advances animations, when a frame is asked for, which a hidden nested window rarely gets. So the test screenshots until it sees the state it's looking for instead of waiting on the clock. Real speed can only be judged in the real session.
+It slows animations 20× by default so screenshots catch them mid-way. Set `JADRO_TEST_ANIMATION_FACTOR` for a shorter or longer capture run. That's KDE's animation speed for `org.jadroos.minimize`, and Magic Lamp's own duration setting for Magic Lamp, which ignores KDE's speed. In the nested session KWin only paints, and so only advances animations, when a frame is asked for, which a hidden nested window rarely gets. So the test screenshots until it sees the state it's looking for instead of waiting on the clock. Real speed can only be judged in the real session.
 
 Not covered: several monitors (KWin picks the nearest Dock), fractional scaling, the Dock auto-hiding (not built yet).
 
-In the real session, Codex's session work (#30) does the rest:
+The [production session](../../../platform/session/README.md#minimize-to-dock-and-existing-profiles) supplies the defaults and migration:
 - **Installs** the package as `kwin/effects/org.jadroos.minimize`.
 - **Sets the defaults:** `[Plugins] magiclampEnabled=true`, `org.jadroos.minimizeEnabled=false`, `squashEnabled=false`, and `[Effect-magiclamp] AnimationDuration=400`. The shell keeps these in line with its Reduce motion setting.
 - **Runs** the unit tests in CI.
