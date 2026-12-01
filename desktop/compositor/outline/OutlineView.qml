@@ -6,8 +6,9 @@ import JadroOS.DesignSystem
 Item {
     id: view
 
-    // Animate moves between targets (off for reduce motion).
+    // Animate moves between targets (off for reduce motion), taking `duration` ms.
     property bool animate: true
+    property int duration: Tokens.motion.normal
     readonly property alias frame: frameRect
 
     // Show the frame at `target`; if `origin` is a real rectangle (the window's current frame)
@@ -44,9 +45,9 @@ Item {
         border.width: 2
         border.color: Qt.rgba(Tokens.color.accent.r, Tokens.color.accent.g, Tokens.color.accent.b, 0.65)
 
-        Behavior on x { enabled: frameRect.moving; NumberAnimation { duration: Tokens.motion.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Tokens.motion.decelerate } }
-        Behavior on y { enabled: frameRect.moving; NumberAnimation { duration: Tokens.motion.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Tokens.motion.decelerate } }
-        Behavior on width { enabled: frameRect.moving; NumberAnimation { duration: Tokens.motion.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Tokens.motion.decelerate } }
-        Behavior on height { enabled: frameRect.moving; NumberAnimation { duration: Tokens.motion.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Tokens.motion.decelerate } }
+        Behavior on x { enabled: frameRect.moving; NumberAnimation { duration: view.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Tokens.motion.decelerate } }
+        Behavior on y { enabled: frameRect.moving; NumberAnimation { duration: view.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Tokens.motion.decelerate } }
+        Behavior on width { enabled: frameRect.moving; NumberAnimation { duration: view.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Tokens.motion.decelerate } }
+        Behavior on height { enabled: frameRect.moving; NumberAnimation { duration: view.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Tokens.motion.decelerate } }
     }
 }

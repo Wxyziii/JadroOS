@@ -16,6 +16,11 @@ QtObject {
     readonly property bool dark: effectiveMode === "dark" || (effectiveMode === "auto" && systemDark)
     // The explicit mode that flips what is on screen now.
     readonly property string toggled: dark ? "light" : "dark"
+    // KDE color schemes to apply so apps, window decorations and KWin's own surfaces follow an
+    // explicit choice: JadroOS's (generated from the tokens), else Breeze's if it isn't installed.
+    // Empty in auto, where the shell follows the system scheme instead.
+    readonly property list<string> colorSchemes: effectiveMode === "dark" ? ["JadroOSDark", "BreezeDark"]
+        : effectiveMode === "light" ? ["JadroOSLight", "BreezeLight"] : []
 
     function isValid(candidate: string): bool {
         return modes.indexOf(candidate) >= 0

@@ -287,6 +287,20 @@ check "its windows move to a remaining space" $([[ $(desktop_of Notes) == 0 ]]; 
 inj key escape sleep 200
 wait_closed 18-closed >/dev/null || true
 
+# 9b. The Dock in Mission Control: clicking a running app's icon opens its top window, here a
+# minimized one (a plain dismiss would leave it minimized).
+activate Notes
+sleep 0.3
+kwin_js "$find_js find('Notes').minimized = true; print('JADRO ok');" >/dev/null
+sleep 1.5
+read -r ix iy < <(kwin_js "$find_js const g = find('Notes').iconGeometry; print('JADRO ' + Math.round(g.x + g.width / 2) + ' ' + Math.round(g.y + g.height / 2));")
+ctrl_up
+wait_open 18b-open >/dev/null || true
+inj move "$ix" "$iy" sleep 300 click sleep 200 move 1000 300
+notes_min=$(kwin_js "$find_js print('JADRO ' + find('Notes').minimized);")
+check "clicking an app's Dock icon opens its window" \
+    $([[ $(active) == Notes && $notes_min == false ]] && wait_closed 18c-closed; echo $?) "icon at $ix $iy, active $(active), minimized $notes_min"
+
 # 10. Reduce motion: the shell passes it on; opening cross-fades (nothing seen mid-way).
 ipc appearance reduceMotion true >/dev/null
 for ((i = 0; i < 20; i++)); do [[ $(ipc appearance compositorReduceMotion) == true ]] && break; sleep 0.2; done

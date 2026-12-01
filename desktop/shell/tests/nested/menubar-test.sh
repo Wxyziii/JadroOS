@@ -162,7 +162,27 @@ inj key down sleep 150 key down sleep 400
 shot 03-menu-dark-keyboard
 inj key escape sleep 200 key escape sleep 400
 ipc appearance reduceMotion false >/dev/null
+
+# 9. One switch: the shell's light/dark choice also sets the system color scheme, so app
+# windows (and their title bars) follow it, not only the menu bar and Dock.
+scheme() { XDG_CONFIG_DIRS="$config_dirs" XDG_CONFIG_HOME="$session/config" kreadconfig6 --file kdeglobals --group General --key ColorScheme; }
+pixel() { ffmpeg -loglevel error -i "$out/$1.png" -vf "crop=1:1:$2:$3" -f rawvideo -pix_fmt rgb24 - | od -An -tu1 | xargs; }
+# A point inside Notes' body, away from its text.
+read -r bx by < <(kwin_js "const w = workspace.windowList().find(w => w.caption === 'Notes'); workspace.activeWindow = w; const g = w.frameGeometry; print('JADRO ' + Math.round(g.x + 20) + ' ' + Math.round(g.y + g.height - 20));")
+wait_scheme() { for ((i = 0; i < 25; i++)); do [[ $(ipc appearance colorScheme) == "$1" && $(scheme) == "$1" ]] && break; sleep 0.2; done; sleep 1; }
+wait_scheme JadroOSDark
+shot 04-dark-everywhere
+check "dark: the system color scheme is JadroOS Dark" $([[ $(scheme) == JadroOSDark ]]; echo $?) "scheme $(scheme), ipc $(ipc appearance colorScheme)"
+read -r r g b <<<"$(pixel 04-dark-everywhere "$bx" "$by")"
+check "dark: app windows turn dark too" $(( r + g + b < 3 * 90 ? 0 : 1 )) "window pixel $r $g $b at $bx $by"
+ipc appearance set light >/dev/null
+wait_scheme JadroOSLight
+shot 05-light-everywhere
+read -r r g b <<<"$(pixel 05-light-everywhere "$bx" "$by")"
+check "light: the scheme and app windows turn light" $([[ $(scheme) == JadroOSLight ]] && (( r + g + b > 3 * 200 )); echo $?) "scheme $(scheme), window pixel $r $g $b"
 ipc appearance set auto >/dev/null
+sleep 1
+check "auto follows the system scheme (light here)" $([[ $(ipc appearance get) == "auto (light)" ]]; echo $?) "$(ipc appearance get)"
 
 printf '%s failure(s); screenshots in %s\n' "$failures" "$out"
 WAYLAND_DISPLAY="$session/wayland" quickshell kill --path "$repo/desktop/shell/shell.qml" >/dev/null 2>&1 || true

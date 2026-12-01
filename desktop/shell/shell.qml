@@ -44,6 +44,12 @@ ShellRoot {
         value: savedAppearance.reduceMotion
     }
 
+    // An explicit light or dark choice is applied to the whole system (KDE color scheme).
+    SystemColorScheme {
+        id: systemColorScheme
+        schemes: appearance.colorSchemes
+    }
+
     // KWin's JadroOS effects follow the shell's reduce motion setting.
     CompositorSettings {
         id: compositorSettings
@@ -217,6 +223,10 @@ ShellRoot {
         }
         function toggle(): string {
             return set(appearance.toggled)
+        }
+        // The KDE color scheme the shell last applied ("" before the first, or in auto).
+        function colorScheme(): string {
+            return systemColorScheme.applied
         }
         // Reduce motion: animations become instant cross-fades (saved with the appearance).
         function reduceMotion(on: bool): string {

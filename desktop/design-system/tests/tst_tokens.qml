@@ -10,6 +10,7 @@ TestCase {
         Tokens.highContrast = false
         Tokens.reduceMotion = false
         Tokens.reduceTransparency = false
+        Tokens.blurBehind = false
     }
 
     function test_lightAndDarkDiffer() {
@@ -39,7 +40,18 @@ TestCase {
         compare(Tokens.material.dock.a, 1)
         Tokens.reduceTransparency = false
         Tokens.highContrast = true
-        compare(Tokens.material.popover.a, 1, "high contrast also makes materials opaque")
+        compare(Tokens.material.dock.a, 1, "high contrast also makes materials opaque")
+    }
+
+    function test_floatingMaterialsNeedBlur() {
+        compare(Tokens.material.popover.a, 1, "without blur, popovers hide the windows behind them")
+        verify(Tokens.material.bar.a < 1, "the bar keeps its tint over the wallpaper")
+        Tokens.blurBehind = true
+        verify(Tokens.material.popover.a < 1, "translucent over blur")
+        Tokens.highContrast = true
+        compare(Tokens.material.popover.a, 1)
+        Tokens.highContrast = false
+        Tokens.blurBehind = false
     }
 
     function test_reduceMotionZeroesDurations() {

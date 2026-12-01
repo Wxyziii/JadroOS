@@ -65,7 +65,11 @@ const jadroMinimize = {
     // on separate timelines, and when a fade ended before the move (seen in the nested
     // session) the window popped back fully visible for the rest of the way.
     animations(window, minimizing) {
-        const duration = animationTime(this.reduceMotion ? this.fadeDuration : this.moveDuration);
+        // Reduce motion also sets KDE's animation speed to instant (the shell does), so at that
+        // speed the cross-fade keeps its own duration rather than scaling to nothing.
+        const duration = this.reduceMotion
+            ? (animationTime(this.fadeDuration) || this.fadeDuration)
+            : animationTime(this.moveDuration);
         if (duration <= 0)
             return null;
         const fade = { type: Effect.Opacity, from: minimizing ? 1.0 : 0.0, to: minimizing ? 0.0 : 1.0 };

@@ -19,7 +19,8 @@ Window {
     visible: outline.active
 
     // KWin runs its own copy of the tokens: dark follows the color scheme, reduce motion follows
-    // KDE's animation speed (Kirigami's durations are 0 when animations are off).
+    // KDE's animation speed (Kirigami's durations are 0 when animations are off; the shell's
+    // Reduce motion sets that speed to instant).
     SystemPalette {
         id: systemPalette
     }
@@ -58,5 +59,8 @@ Window {
         id: view
         anchors.fill: parent
         animate: !Tokens.reduceMotion
+        // KDE's animation speed scales the grow, like KWin's own animations (longDuration is
+        // 200 ms at normal speed).
+        duration: Math.round(Tokens.motion.normal * Kirigami.Units.longDuration / 200)
     }
 }

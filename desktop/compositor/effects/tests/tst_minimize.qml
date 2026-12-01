@@ -238,6 +238,14 @@ TestCase {
         compare(kwin.animations.length, 0)
     }
 
+    function test_reduceMotionCrossFadesAtInstantSpeed() {
+        // The shell's Reduce motion also sets KDE's speed to instant: the fade stays.
+        const w = makeWindow(icon)
+        const kwin = load({ windows: [w], timeFactor: 0, reduceMotion: true })
+        setMinimized(w, true)
+        compare(call(kwin, 0).duration, tokens.motion.duration.fast)
+    }
+
     function test_slowerGlobalAnimationSpeedIsHonored() {
         const w = makeWindow(icon)
         const kwin = load({ windows: [w], timeFactor: 4 })

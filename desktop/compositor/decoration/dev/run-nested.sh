@@ -39,6 +39,10 @@ ln -s -- "$repo/desktop/compositor/outline/outline.qml" "$config_dir/data/kwin/o
 ln -s -- "$repo/desktop/compositor/outline/OutlineView.qml" "$config_dir/data/kwin/outline/jadroos/OutlineView.qml"
 printf '\n[Outline]\nQmlPath=kwin/outline/jadroos/outline.qml\n' >> "$config_dir/kwinrc"
 python3 "$here/write-kdeglobals.py" "$mode" "$config_dir/kdeglobals"
+# The JadroOS color schemes, which the shell applies when its appearance is set to light or dark.
+mkdir -p -- "$config_dir/data/color-schemes"
+ln -s -- "$repo/desktop/design-system/kde/JadroOSLight.colors" "$repo/desktop/design-system/kde/JadroOSDark.colors" \
+    "$config_dir/data/color-schemes/"
 # JADRO_ANIMATION_FACTOR slows (or speeds) KDE's animations from the start; QML effects read
 # it once (through Kirigami) when KWin starts. Tests use it to catch animations mid-way.
 if [[ -n ${JADRO_ANIMATION_FACTOR:-} ]]; then

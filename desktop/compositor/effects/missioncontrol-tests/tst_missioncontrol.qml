@@ -55,6 +55,7 @@ Item {
             view.selectedIndex = -1
             view.hoveredIndex = -1
             view.canAddDesktop = true
+            view.dockTargets = []
             view.forceActiveFocus()
             for (const s of [activated, desktopActivated, desktopShown, moved, added, removed, dismissed])
                 s.clear()
@@ -125,6 +126,23 @@ Item {
             mouseClick(root, 5, root.height - 5)
             compare(dismissed.count, 1)
             compare(activated.count, 0)
+        }
+
+        function test_dockIconOpensItsWindow() {
+            // Two icons in the Dock strip; the second app has two windows (top one listed first).
+            view.bottomInset = 80
+            view.dockTargets = [{ key: "a", x: 400, y: 700, width: 56, height: 56 },
+                                { key: "c", x: 470, y: 700, width: 56, height: 56 },
+                                { key: "b", x: 470, y: 700, width: 56, height: 56 }]
+            mouseClick(root, 498, 728)
+            compare(activated.count, 1)
+            compare(activated.signalArguments[0][0], "c")
+            compare(dismissed.count, 0)
+            // Between icons (or on a pinned app that isn't running): leaves as before.
+            mouseClick(root, 462, 728)
+            compare(dismissed.count, 1)
+            compare(activated.count, 1)
+            view.bottomInset = 0
         }
 
         function test_hoverShowsHighlightAndCaption() {

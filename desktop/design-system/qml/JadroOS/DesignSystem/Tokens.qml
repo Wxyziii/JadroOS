@@ -12,6 +12,9 @@ QtObject {
     property bool highContrast: false
     property bool reduceMotion: false
     property bool reduceTransparency: false
+    // Whether the compositor blurs what is behind translucent surfaces. The JadroOS session
+    // turns KWin's blur off (T1.6), so it stays false there and floating materials are opaque.
+    property bool blurBehind: false
 
     // Fonts
     readonly property string fontFamily: "Inter"
@@ -282,17 +285,18 @@ QtObject {
         wallpaperGlowCool: "#ff1d5a73"
         wallpaperRibbon: "#ff6a86c8"
     }
-    // Materials turn opaque with reduceTransparency or highContrast; layout never changes.
+    // Materials turn opaque with reduceTransparency or highContrast; floating ones (over
+    // windows) also without blurBehind, so windows never show through. Layout never changes.
     readonly property MaterialSet _lightMaterials: MaterialSet {
         bar: (root.reduceTransparency || root.highContrast) ? "#fff6f6f8" : "#b8f6f6f8"
         dock: (root.reduceTransparency || root.highContrast) ? "#fff6f6f8" : "#99f6f6f8"
-        popover: (root.reduceTransparency || root.highContrast) ? "#fff8f8fa" : "#e0f8f8fa"
+        popover: (root.reduceTransparency || root.highContrast || !root.blurBehind) ? "#fff8f8fa" : "#e0f8f8fa"
         sidebar: (root.reduceTransparency || root.highContrast) ? "#ffeaeaed" : "#cceaeaed"
     }
     readonly property MaterialSet _darkMaterials: MaterialSet {
         bar: (root.reduceTransparency || root.highContrast) ? "#ff1e1e20" : "#b81e1e20"
         dock: (root.reduceTransparency || root.highContrast) ? "#ff2a2a2d" : "#992a2a2d"
-        popover: (root.reduceTransparency || root.highContrast) ? "#ff2c2c30" : "#e02c2c30"
+        popover: (root.reduceTransparency || root.highContrast || !root.blurBehind) ? "#ff2c2c30" : "#e02c2c30"
         sidebar: (root.reduceTransparency || root.highContrast) ? "#ff232326" : "#cc232326"
     }
 }

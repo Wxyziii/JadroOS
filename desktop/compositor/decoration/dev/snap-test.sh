@@ -176,6 +176,36 @@ check "edge-drag preview shows the target" $([[ $(pixel 04-drag-before 60 120) !
     "$(pixel 04-drag-before 60 120) -> $(pixel 05-drag-preview 60 120)"
 check "releasing at the edge snaps to the left half" $([[ $(near "$(geometry Notes)" "$(expect "$wa" 0 0 2 1)") == 1 ]]; echo $?) "$(geometry Notes)"
 
+# 6. Reduce motion: the preview no longer grows out of the window. With animations slowed it is
+# still small a second after reaching the edge; with the shell's Reduce motion (which sets
+# KDE's animation speed to instant) it is at the target right away.
+ipc() { WAYLAND_DISPLAY="$session/wayland" quickshell ipc --path "$repo/desktop/shell/shell.qml" call "$@"; }
+speed() { XDG_CONFIG_DIRS="$config_dirs" XDG_CONFIG_HOME="$session/config" kreadconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --default 1; }
+drag_preview() { # screenshot name
+    reset Notes
+    inj move 980 740 sleep 300
+    inj move 520 214 sleep 200 press sleep 200 move 400 300 sleep 150 move 150 380 sleep 150 move 0 380 sleep 1800 release sleep 600 &
+    dragger=$!
+    sleep 1.7
+    shot "$1"
+    wait "$dragger"
+}
+DBUS_SESSION_BUS_ADDRESS=$bus XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --notify 20
+DBUS_SESSION_BUS_ADDRESS=$bus qdbus6 org.kde.KWin /KWin org.kde.KWin.reconfigure >/dev/null
+sleep 1
+drag_preview 06-drag-slow
+check "slowed down, the preview grows out of the window" $([[ $(pixel 04-drag-before 20 60) == "$(pixel 06-drag-slow 20 60)" ]]; echo $?) \
+    "$(pixel 04-drag-before 20 60) -> $(pixel 06-drag-slow 20 60)"
+ipc appearance reduceMotion true >/dev/null
+for ((i = 0; i < 25; i++)); do [[ $(speed) == 0 ]] && break; sleep 0.2; done
+sleep 1
+drag_preview 07-drag-reduce-motion
+check "with Reduce motion, the preview is at the target at once" $([[ $(speed) == 0 && $(pixel 04-drag-before 20 60) != "$(pixel 07-drag-reduce-motion 20 60)" ]]; echo $?) \
+    "speed $(speed), $(pixel 04-drag-before 20 60) -> $(pixel 07-drag-reduce-motion 20 60)"
+ipc appearance reduceMotion false >/dev/null
+for ((i = 0; i < 25; i++)); do [[ $(speed) == 20 ]] && break; sleep 0.2; done
+check "turning Reduce motion off puts the speed back" $([[ $(speed) == 20 ]]; echo $?) "speed $(speed)"
+
 printf '%s failure(s); screenshots in %s\n' "$failures" "$out"
 WAYLAND_DISPLAY="$session/wayland" quickshell kill --path "$repo/desktop/shell/shell.qml" >/dev/null 2>&1 || true
 (( failures == 0 ))

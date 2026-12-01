@@ -175,15 +175,12 @@ Item {
             compare(selected.count, 0)
         }
 
-        function test_opaqueMaterial() {
+        function test_opaqueWithoutBlur() {
             const panel = findChild(view, "panel")
-            verify(panel.color.a < 1, "translucent material by default")
-            view.opaqueMaterial = true
-            compare(panel.color.a, 1)
-            verify(Qt.colorEqual(Qt.rgba(panel.color.r, panel.color.g, panel.color.b, 1),
-                                 Qt.rgba(Tokens.material.popover.r, Tokens.material.popover.g, Tokens.material.popover.b, 1)),
-                   "same tint as the material")
-            view.opaqueMaterial = false
+            compare(panel.color.a, 1, "nothing blurs behind it, so windows must not show through")
+            Tokens.blurBehind = true
+            verify(panel.color.a < 1, "translucent material over blur")
+            Tokens.blurBehind = false
         }
 
         function test_tokensAndDark() {

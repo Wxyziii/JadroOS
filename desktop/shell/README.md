@@ -23,6 +23,8 @@ qs ipc --path desktop/shell/shell.qml call appearance toggle
 
 For the nested session, prefix these with `WAYLAND_DISPLAY=<session-dir>/wayland`. Editing the file by hand takes effect immediately. An unknown mode or a broken file means `auto` (a broken file logs one warning). Unknown modes passed over IPC are refused with an error. The wallpaper cross-fades on a change (instantly with reduce motion); the bars switch at once.
 
+Light and dark are one switch for the whole system, as on the reference. Setting `light` or `dark` also applies the matching KDE color scheme (`SystemColorScheme.qml`, with `plasma-apply-colorscheme`), so apps, their title bars, Alt+Tab and Mission Control follow. The JadroOS schemes are generated from the tokens (`desktop/design-system/kde/`); Breeze Light or Dark is used where they aren't installed. `auto` applies nothing and follows the system scheme. `qs ipc … call appearance colorScheme` prints the scheme last applied.
+
 The shell imports the design tokens as `JadroOS.DesignSystem`, so `desktop/design-system/qml` must be on `QML_IMPORT_PATH`. `tools/dev-nested.sh` sets it; the JadroOS session script (T1.5) must set it too. Quickshell's own directory imports don't see the module's `singleton` declaration.
 
 Tests and lint (from the repo root):
@@ -52,7 +54,7 @@ Keyboard: `qs ipc --path desktop/shell/shell.qml call menubar focus` puts the ba
 
 Focus rings are shown only for keyboard focus. While the bar holds the keyboard, KWin deactivates the app's window; the shell re-activates it when the menu closes (not after Hide or Quit). Other IPC calls are `menubar open`, `menubar close` and `menubar state` (JSON, used by the tests).
 
-Reduce motion is saved with the appearance: `qs ipc … call appearance reduceMotion true`. It makes the menu's fade and the wallpaper's cross-fade instant.
+Reduce motion is saved with the appearance: `qs ipc … call appearance reduceMotion true`. It makes the menu's fade and the wallpaper's cross-fade instant. It also sets KDE's animation speed (kdeglobals `[KDE] AnimationDurationFactor`) to instant, which KWin's own animations follow (the Alt+Tab fade, the edge-drag preview, window open and close); the speed it replaced is restored when Reduce motion goes off, unless it was changed meanwhile.
 
 Nested end-to-end test: `desktop/shell/tests/nested/menubar-test.sh [output-dir]`. It needs `build/decoration` (for the decoration and the `jadro-fake-input` pointer/keyboard driver) and a Wayland desktop session. It checks:
 
@@ -113,7 +115,7 @@ Pinned apps that aren't installed are skipped and reported as `missingPins` in `
 | `DockSurface.qml`, `DockItem.qml` | Dock visuals: panel, icons with running dots and launching pulse, separator, magnification, name label, keyboard focus |
 | `DockModel.qml`, `Magnifier.qml` | Dock logic (unit-tested): pinned + running apps with a separator; magnification falloff |
 | `DockData.qml` | Dock data and actions: pinned config, KDE task model windows, launch from desktop entries, activate the most recent window; tells KWin where each window's icon is (for the minimize animation, T2.4) |
-| `CompositorSettings.qml` | Picks KWin's minimize effect (Magic Lamp, or the cross-fade with Reduce motion) and passes Reduce motion to Mission Control (`kwinrc` + D-Bus) |
+| `CompositorSettings.qml` | Picks KWin's minimize effect (Magic Lamp, or the cross-fade with Reduce motion), passes Reduce motion to Mission Control (`kwinrc` + D-Bus), sets KDE's animation speed to instant with Reduce motion (and restores it after), and scales Magic Lamp's duration by that speed |
 | `defaults/dock.json` | Default pinned apps and magnification |
 | `TopBarSurface.qml` | The menu bar's material strip. Plain Qt Quick (no Quickshell types) so Qt Quick Test can load it |
 | `tests/` | Qt Quick tests (surfaces, appearance, wallpaper, menu bar, menus, About, Dock); `tests/nested/` end-to-end tests in the nested KWin session (menu bar, Dock) |
