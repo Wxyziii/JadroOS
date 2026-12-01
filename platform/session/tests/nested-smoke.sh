@@ -65,6 +65,7 @@ SH
 cat > "$scratch/bin/systemctl" <<'SH'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$JADRO_TEST_DIR/services"
+[[ $2 != is-active ]]
 SH
 cat > "$scratch/bin/dbus-update-activation-environment" <<'SH'
 #!/usr/bin/env bash

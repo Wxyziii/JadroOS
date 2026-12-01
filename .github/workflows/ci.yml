@@ -32,7 +32,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Install dependencies
-        run: pacman -Syu --noconfirm --needed git gcc cmake ninja qt6-base qt6-declarative quickshell plasma-workspace kconfig ripgrep diffutils
+        run: pacman -Syu --noconfirm --needed git gcc cmake ninja qt6-base qt6-declarative quickshell plasma-workspace kconfig ripgrep diffutils kwin xorg-xwayland
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -65,6 +65,10 @@ jobs:
         run: /usr/lib/qt6/bin/qmltestrunner -import desktop/design-system/qml -input desktop/compositor/effects/missioncontrol-tests
       - name: Test JadroOS profile installation
         run: runuser -u nobody -- bash platform/session/tests/install-defaults.sh
+      - name: Test display-manager installation and startup failures
+        run: |
+          runuser -u nobody -- bash platform/session/tests/install-system.sh
+          runuser -u nobody -- bash platform/session/tests/startup-failure.sh
 
   decoration:
     runs-on: ubuntu-latest

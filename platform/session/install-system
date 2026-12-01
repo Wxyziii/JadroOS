@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# The checkout and the delivered system files have different permission needs.
+umask 022
+
+fail() { printf 'install-system: %s\n' "$*" >&2; exit 1; }
+session=$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")
+root=$(realpath -- "$session/../..")
+dest=
+case $# in
+    0) (( EUID == 0 )) || fail "Run as root to install the system session." ;;
+    2)
+        [[ $1 == --destdir && $2 == /* && -d $2 ]] || fail "Use --destdir with an existing absolute staging directory."
+        dest=$(realpath -- "$2")
+        [[ $dest != / ]] || fail "Use a dedicated staging directory."
+        ;;
+    *) fail "Usage: install-system [--destdir DIRECTORY]" ;;
+esac
+runtime="$dest/usr/local/share/jadroos"
+
+install_tree() {
+    local tree=$1 source="$root/$1" entry
+    [[ -d $source ]] || fail "Missing runtime tree: $tree"
+    [[ -z $(find "$source" ! -type d ! -type f -print -quit) ]] ||
+        fail "Unexpected file type in $tree."
+    # Directories precede their children. install -d also repairs a previous
+    # install built with a private umask.
+    while IFS= read -r -d '' entry; do
+        if [[ -d $entry ]]; then
+            install -d -m 0755 -- "$runtime/$tree${entry#"$source"}"
+        else
+            install -m 0644 -- "$entry" "$runtime/$tree${entry#"$source"}"
+        fi
+    done < <(find "$source" -print0)
+}
+
+install -d -m 0755 -- "$runtime" "$runtime"/{desktop,desktop/compositor,desktop/compositor/tabbox,desktop/compositor/outline,desktop/compositor/effects,platform,platform/session,platform/session/defaults}
+install_tree desktop/shell
+install_tree desktop/design-system
+install_tree desktop/compositor/tabbox/org.jadroos.switcher
+install_tree desktop/compositor/effects/org.jadroos.minimize
+install_tree desktop/compositor/effects/org.jadroos.missioncontrol
+install -m 0644 -- "$root/desktop/compositor/outline/"{outline.qml,OutlineView.qml} "$runtime/desktop/compositor/outline/"
+install -m 0755 -- "$session/"{jadro-session,install-defaults} "$runtime/platform/session/"
+install -m 0644 -- "$session/defaults/"{kwinrc,kglobalshortcutsrc} "$runtime/platform/session/defaults/"
+install -d -m 0755 -- "$dest/usr/local/bin"
+ln -sfn -- /usr/local/share/jadroos/platform/session/jadro-session "$dest/usr/local/bin/jadro-session"
+install -Dm0644 -- "$session/jadroos.desktop" "$dest/usr/share/wayland-sessions/jadroos.desktop"
+printf 'Installed JadroOS Wayland session under %s\n' "${dest:-/}"
