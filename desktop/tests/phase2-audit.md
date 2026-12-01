@@ -51,6 +51,18 @@ Screenshots: branch `claude/phase2-audit-screenshots`, commit 07774ec.
 | 6 | Low (known) | Mission Control | The Dock is shown but doesn't take clicks inside Mission Control; a click there closes it. Already listed in #36 | Claude |
 | 7 | Low (environment) | Smoothness | Animations stutter or run slow in the nested VM session: KWin draws only when the host asks for frames, and there's no GPU. Real-hardware smoothness is unverified for every animation | Owner (real session) |
 
+### Follow-up (fixes)
+
+| # | Status |
+|---|---|
+| 1 | **Fixed:** an explicit light or dark choice in the shell applies the matching KDE color scheme, generated from the tokens (`desktop/design-system/kde/`, Breeze as the fallback). Apps, title bars, Alt+Tab and Mission Control follow; `auto` follows the system scheme. The production session still has to install the schemes (Codex) |
+| 2 | **Fixed:** floating materials (`popover`: menus, the Dock's name label, Mission Control's caption, the switcher) are opaque unless `Tokens.blurBehind` is set, which the JadroOS session never does |
+| 3 | **Fixed:** Reduce motion also sets KDE's animation speed to instant (and restores it), which the Alt+Tab fade and the edge-drag preview follow; the minimize and Mission Control cross-fades keep 150 ms. The shell scales Magic Lamp's duration by KDE's speed, so "instant" turns it off. The edge-drag preview's grow scales with the speed too |
+| 4 | **Fixed by Codex** in #38 (`JADRO_NESTED_GLOBAL_SHORTCUTS` works); the audit script uses it now |
+| 5 | Fixed in the audit itself |
+| 6 | **Fixed:** clicking a running app's Dock icon inside Mission Control opens its top window (restoring it if minimized). Pinned apps that aren't running still just close Mission Control: KWin has no rectangle for them |
+| 7 | Open: needs the real session on hardware (owner) |
+
 Earlier suspicions checked and **not reproduced**:
 - **Menu bar text ghosting:** an app name drawn over a faint "JadroOS" (seen once during T2.4). The shot right after opening windows, `01a-just-opened`, is clean in both modes.
 - **See-through Alt+Tab panel:** only mid-fade (finding 5).
