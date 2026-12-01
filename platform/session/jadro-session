@@ -72,8 +72,9 @@ fi
 (( EUID != 0 )) || fail "Run as the desktop user."
 log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/jadroos"
 if startup_log=$(umask 077; mkdir -p -- "$log_dir" && mktemp -- "$log_dir/.startup.XXXXXXXX"); then
-    mv -Tf -- "$startup_log" "$log_dir/session-startup.log"
-    startup_log="$log_dir/session-startup.log"
+    if mv -Tf -- "$startup_log" "$log_dir/session-startup.log"; then
+        startup_log="$log_dir/session-startup.log"
+    fi
     export startup_log
 fi
 log "Starting JadroOS (session ${XDG_SESSION_ID:-unknown})."
