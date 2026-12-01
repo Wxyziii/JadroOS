@@ -110,7 +110,7 @@ The [production session](../../../platform/session/README.md#minimize-to-dock-an
 
 Two choices that differ from KWin's own effects:
 - **Wallpaper and Dock:** the effect draws them as window thumbnails of the shell's own surfaces. KWin's `DesktopBackground` crashed KWin 6.8.3 when used here, and it would only show desktop-type windows anyway.
-- **Not interactive:** the Dock is shown but doesn't take clicks yet; a click there closes Mission Control.
+- **Dock clicks:** the Dock is a picture here, so the effect answers clicks itself from the icon rectangles the Dock publishes to KWin (`window.iconGeometry`, see Minimize to Dock). Clicking a running app's icon opens its top window, restoring it if minimized and switching space if needed, and closes Mission Control. Pinned apps that aren't running have no rectangle in KWin, so a click there closes Mission Control as on empty space. There's no hover magnification in Mission Control.
 
 ```sh
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import desktop/design-system/qml -input desktop/compositor/effects/missioncontrol-tests
@@ -123,6 +123,7 @@ The nested test opens Mission Control with the real `Ctrl+Up` and finds three co
 - **Layout:** the windows are apart, below the spaces bar and above the Dock, and they travel there from where they were.
 - **Choosing windows:** arrows and `Enter`, clicking, `Escape`, and `Ctrl+Up` again.
 - **Spaces:** adding one, dragging a window onto it, `Ctrl+Right`, clicking a preview, and removing a space.
+- **Dock:** clicking an app's Dock icon opens its (minimized) window and closes Mission Control.
 - **Reduce motion:** windows are never seen mid-way.
 
 It slows KDE's animations 4× from the start (`JADRO_ANIMATION_FACTOR` in `run-nested.sh`), and asks KWin whether the effect is active. The test enables Ctrl+Up in the private nested session with `JADRO_NESTED_GLOBAL_SHORTCUTS=1`.

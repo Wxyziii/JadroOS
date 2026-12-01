@@ -30,6 +30,10 @@ FocusScope {
     property bool canAddDesktop: true
     // Room kept free at the bottom for the Dock, which stays visible.
     property real bottomInset: 0
+    // The Dock's icons for running apps: [{ key, x, y, width, height }] in this view's
+    // coordinates, each with the window clicking it opens (first match wins). The Dock is only a
+    // picture here, so clicks on it are answered from this list.
+    property var dockTargets: []
     // A window's picture. Gets `windowKey`; fills its parent.
     property Component thumbnail: Rectangle {
         property var windowKey
@@ -137,10 +141,22 @@ FocusScope {
         color: "black"
         opacity: 0.25 * view.fade
     }
-    // Clicking the empty space leaves Mission Control.
+    // The window a Dock icon at (x, y) opens, or undefined.
+    function dockTargetAt(x: real, y: real): var {
+        const t = dockTargets.find(d => x >= d.x && x < d.x + d.width && y >= d.y && y < d.y + d.height)
+        return t ? t.key : undefined
+    }
+
+    // Clicking a running app's Dock icon opens its window; clicking the empty space leaves.
     MouseArea {
         anchors.fill: parent
-        onClicked: view.dismissed()
+        onClicked: mouse => {
+            const key = view.dockTargetAt(mouse.x, mouse.y)
+            if (key !== undefined)
+                view.windowActivated(key)
+            else
+                view.dismissed()
+        }
     }
 
     // With reduce motion: the windows where they are, fading out as the laid-out ones fade in.

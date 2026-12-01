@@ -65,6 +65,19 @@ Item {
     readonly property QtObject dock: shellSurface((g, s) => g.width === s.width && g.height < s.height / 2
         && g.y + g.height === s.y + s.height)
 
+    // Dock icons of running apps on this screen (the shell publishes them to KWin as the
+    // windows' icon geometry): the top window of each app first, so a click opens that one.
+    readonly property var dockTargets: {
+        void revision
+        const s = targetScreen.geometry
+        return KWinComponents.Workspace.stackingOrder.slice().reverse()
+            .filter(w => (w.normalWindow || w.dialog) && !w.deleted && w.iconGeometry.width > 0
+                && w.iconGeometry.x >= s.x && w.iconGeometry.x < s.x + s.width
+                && w.iconGeometry.y >= s.y && w.iconGeometry.y < s.y + s.height)
+            .map(w => ({ key: w.internalId, x: w.iconGeometry.x - s.x, y: w.iconGeometry.y - s.y,
+                width: w.iconGeometry.width, height: w.iconGeometry.height }))
+    }
+
     function find(key: var): QtObject {
         return KWinComponents.Workspace.stackingOrder.find(w => w.internalId === key) ?? null
     }
@@ -82,6 +95,7 @@ Item {
             windows: screenView.windowsOn(d, screenView.allWindows)
         }))
         currentDesktop: screenView.desktopList.indexOf(screenView.currentDesktop)
+        dockTargets: screenView.dockTargets
         // Up to 20 spaces, as KWin allows.
         canAddDesktop: screenView.desktopList.length < 20
         // Below the area windows can be maximized into: the Dock's reserved strip.
@@ -99,7 +113,8 @@ Item {
         background: KWinComponents.WindowThumbnail {
             wId: screenView.wallpaper ? screenView.wallpaper.internalId : undefined
         }
-        // The Dock stays where it is, as on the reference (it doesn't take clicks here).
+        // The Dock stays where it is, as on the reference. It's a picture: clicks on a running
+        // app's icon are answered from dockTargets.
         foreground: KWinComponents.WindowThumbnail {
             readonly property rect g: screenView.dock ? screenView.dock.frameGeometry : Qt.rect(0, 0, 0, 0)
             visible: screenView.dock !== null
@@ -112,8 +127,12 @@ Item {
 
         onWindowActivated: key => {
             const w = screenView.find(key)
-            if (w)
+            if (w) {
+                // From the Dock it may be minimized or on another space.
+                if (w.minimized)
+                    w.minimized = false
                 KWinComponents.Workspace.activeWindow = w
+            }
             effect.hide()
         }
         onDesktopActivated: index => {
