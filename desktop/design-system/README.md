@@ -61,9 +61,9 @@ Rectangle {
 
 | Group | Access | Notes |
 |---|---|---|
-| Appearance switches | `Tokens.dark`, `.highContrast`, `.reduceMotion`, `.reduceTransparency` | Writable; the shell sets them from settings. Everything else follows |
+| Appearance switches | `Tokens.dark`, `.highContrast`, `.reduceMotion`, `.reduceTransparency`, `.blurBehind` | Writable; the shell sets them from settings. Everything else follows. `blurBehind` stays false in the JadroOS session (KWin's blur is off) |
 | Colors | `Tokens.color.<name>` | Semantic names (`label`, `windowBackground`, `accent`…), never "blue" or "gray3". High contrast falls back to the normal value where no override exists |
-| Materials | `Tokens.material.bar/dock/popover/sidebar` | Translucent tints for blurred surfaces; opaque with reduceTransparency or highContrast |
+| Materials | `Tokens.material.bar/dock/popover/sidebar` | Translucent tints for blurred surfaces; opaque with reduceTransparency or highContrast. `popover` (over windows) is also opaque without `blurBehind` |
 | Radius, spacing, size | `Tokens.radius.medium`, `Tokens.spacing.m`, `Tokens.size.menuBarHeight` | Logical pixels |
 | Type | `Tokens.text.<style>.font`, `.lineHeight` | macOS text-style ramp (`largeTitle` … `caption`) |
 | Shadows | `Tokens.shadow.<name>.offsetY/.blur`, color `Tokens.color.shadow` | |

@@ -23,6 +23,8 @@ DEFAULT_OUTPUT = HERE / "qml" / "JadroOS" / "DesignSystem" / "Tokens.qml"
 DEFAULT_CPP_OUTPUT = HERE / "cpp" / "jadro" / "tokens.h"
 
 VARIANTS = ("light", "dark", "lightHighContrast", "darkHighContrast")
+# Materials drawn over windows (menus, labels, captions): opaque unless the compositor blurs.
+FLOATING_MATERIALS = ("popover",)
 HEX_RE = re.compile(r"^#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$")
 NAME_RE = re.compile(r"^[a-z][A-Za-z0-9]*$")
 # Names that would clash with QtObject/QML members or keywords in the generated file.
@@ -185,6 +187,9 @@ def generate(tokens: dict) -> str:
     w("    property bool highContrast: false")
     w("    property bool reduceMotion: false")
     w("    property bool reduceTransparency: false")
+    w("    // Whether the compositor blurs what is behind translucent surfaces. The JadroOS session")
+    w("    // turns KWin's blur off (T1.6), so it stays false there and floating materials are opaque.")
+    w("    property bool blurBehind: false")
     w("")
     w("    // Fonts")
     w(f'    readonly property string fontFamily: "{typo["family"]}"')
@@ -272,11 +277,15 @@ def generate(tokens: dict) -> str:
         for name, variants in colors:
             w(f"        {name}: {qml_color(resolve_color(variants, dark, hc))}")
         w("    }")
-    w("    // Materials turn opaque with reduceTransparency or highContrast; layout never changes.")
+    w("    // Materials turn opaque with reduceTransparency or highContrast; floating ones (over")
+    w("    // windows) also without blurBehind, so windows never show through. Layout never changes.")
     for label, base in (("_lightMaterials", "light"), ("_darkMaterials", "dark")):
         w(f"    readonly property MaterialSet {label}: MaterialSet {{")
         for name, variants in materials:
-            w(f"        {name}: (root.reduceTransparency || root.highContrast) ? "
+            cond = "root.reduceTransparency || root.highContrast"
+            if name in FLOATING_MATERIALS:
+                cond += " || !root.blurBehind"
+            w(f"        {name}: ({cond}) ? "
               f"{qml_color(variants[base], opaque=True)} : {qml_color(variants[base])}")
         w("    }")
     w("}")

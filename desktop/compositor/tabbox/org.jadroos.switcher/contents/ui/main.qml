@@ -40,9 +40,6 @@ KWin.TabBoxSwitcher {
                 focus: true
                 model: tabBox.model
                 currentIndex: tabBox.currentIndex
-                // The session turns KWin's blur off (T1.6 defaults), so a translucent material
-                // would show the windows behind the switcher.
-                opaqueMaterial: true
                 available: Qt.size(tabBox.screenGeometry.width, tabBox.screenGeometry.height)
                 onSelected: index => tabBox.currentIndex = index
                 onActivated: index => tabBox.model.activate(index)
