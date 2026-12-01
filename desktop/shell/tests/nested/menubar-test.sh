@@ -83,9 +83,9 @@ windows() {
         .map(w => w.caption + ':' + w.minimized + ':' + w.active).join('|'));"
 }
 shot() { "$repo/tools/screenshot-nested.sh" "$session" "$out/$1.png" >/dev/null; }
-APP_X=30 # the app menu entry in the menu bar
+APP_X=80 # the app menu entry in the menu bar (after the JadroOS mark's system menu)
 APP_Y=12
-ITEM_X=60 # first menu item (About)
+ITEM_X=90 # first menu item (About)
 ITEM_Y=44
 
 # 1. No window: the system name.
@@ -112,7 +112,8 @@ check "focus goes back to the app's window" $([[ $w == *"Second window:false:tru
 ipc menubar focus >/dev/null
 sleep 0.4
 check "IPC focus puts the menu bar in keyboard mode" $([[ $(field keyboardActive) == true ]]; echo $?)
-inj key down sleep 400
+# Focus starts on the system menu (the JadroOS mark); the app menu is to its right.
+inj key right sleep 200 key down sleep 400
 check "Down opens the menu with the first item" $([[ $(field menuOpen) == true && $(field highlighted) == 0 ]]; echo $?) "hl=$(field highlighted)"
 inj key down sleep 150 key down sleep 300
 check "Down moves to Quit (separators skipped)" $([[ $(field highlighted) == 2 ]]; echo $?) "hl=$(field highlighted)"
@@ -158,7 +159,7 @@ sleep 0.5
 check "reduce motion reaches the tokens" $([[ $(field reduceMotion) == true && $(field dark) == true ]]; echo $?)
 ipc menubar focus >/dev/null
 sleep 0.3
-inj key down sleep 150 key down sleep 400
+inj key right sleep 150 key down sleep 150 key down sleep 400
 shot 03-menu-dark-keyboard
 inj key escape sleep 200 key escape sleep 400
 ipc appearance reduceMotion false >/dev/null

@@ -1,5 +1,6 @@
 // The focused app, from KDE's task model (ADR-0005, T0.5 spike): an ungrouped,
-// last-activated model over all windows. Also hides or quits every window of an app.
+// last-activated model over all windows. Also hides or quits every window of an app, and asks
+// all apps to quit before the session ends (SessionController).
 import QtQuick
 import org.kde.taskmanager as TaskManager
 
@@ -152,5 +153,36 @@ Item {
             }
         }
         return n
+    }
+
+    // Every app window (not the shell's own), as current model indexes.
+    function appWindows(): list<var> {
+        const result = []
+        for (let row = 0; row < tasks.count; row++) {
+            const index = tasks.index(row, 0)
+            if (role(index, TaskManager.AbstractTasksModel.IsWindow) && !isShellWindow(index))
+                result.push(index)
+        }
+        return result
+    }
+    // Before Log Out, Restart and Shut Down: ask every app window to close, so apps can save or
+    // ask to. Returns how many were asked.
+    function closeApps(): int {
+        let n = 0
+        for (const index of appWindows()) {
+            tasks.requestClose(index)
+            n++
+        }
+        return n
+    }
+    // Names of the apps that still have windows (each once).
+    function openApps(): list<string> {
+        const names = []
+        for (const index of appWindows()) {
+            const name = role(index, TaskManager.AbstractTasksModel.AppName) || role(index, Qt.DisplayRole) || qsTr("An app")
+            if (names.indexOf(name) < 0)
+                names.push(name)
+        }
+        return names
     }
 }

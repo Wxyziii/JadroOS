@@ -10,7 +10,8 @@ import JadroOS.DesignSystem
 Item {
     id: bar
 
-    // Top-level entries: [{ text, bold }]. Today only the app menu; the global menu adds more (T4.5).
+    // Top-level entries: [{ text, bold, mark }]. The system menu (mark: the JadroOS mark, text as
+    // its accessible name) and the app menu; the global menu adds more (T4.5).
     property var menus: []
     // Index of the entry whose menu is open, -1 for none.
     property int openMenu: -1
@@ -68,6 +69,7 @@ Item {
                 objectName: "menuEntry" + index
                 text: modelData.text
                 bold: modelData.bold === true
+                mark: modelData.mark === true
                 open: bar.openMenu === index
                 keyboardFocus: bar.keyboardMode
                 onActivated: bar.menuRequested(index, entryButton)

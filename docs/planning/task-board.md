@@ -39,6 +39,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T1.4 CI integration follow-up | Codex | done | PRs #12 and #14 |
 | T1.5 JadroOS session | Codex | done | PR #10 |
 | T1.6 Session defaults | Codex | done | PR #16 |
+| System menu and session controls (UI, mock and session adapters) | Claude | in review | PR pending |
 
 ### Phase 2: Window management
 | Ticket | Owner | Status | PR |

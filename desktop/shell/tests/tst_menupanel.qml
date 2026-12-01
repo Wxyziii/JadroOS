@@ -13,7 +13,7 @@ Item {
             items: [
                 { action: "about", text: "About Notes", enabled: true, separatorBefore: false },
                 { action: "hide", text: "Hide Notes", enabled: true, separatorBefore: true },
-                { action: "disabled", text: "Not now", enabled: false, separatorBefore: false },
+                { action: "disabled", text: "Not now", enabled: false, separatorBefore: false, detail: "Not available yet" },
                 { action: "quit", text: "Quit Notes", enabled: true, separatorBefore: true }
             ]
         }
@@ -109,6 +109,19 @@ Item {
             compare(panel.currentIndex, -1, "reopening re-arms the guard")
         }
 
+        function test_restingPointerKeepsKeyboardHighlight() {
+            // Opened from the keyboard under a resting pointer: Wayland reports a wrong position,
+            // then the real one. Neither is motion, so the keyboard's highlight stays.
+            panel.openWithKeyboard()
+            compare(panel.currentIndex, 0)
+            mouseMove(findChild(panel, "menuItem3"), 2, 2)
+            mouseMove(findChild(panel, "menuItem1"), 10, 5)
+            compare(panel.currentIndex, 0, "settling positions don't move the highlight")
+            wait(panel.settleTime + 50)
+            mouseMove(findChild(panel, "menuItem1"), 30, 5)
+            compare(panel.currentIndex, 1, "real motion afterwards highlights")
+        }
+
         function test_separators() {
             const separators = []
             const walk = item => {
@@ -120,6 +133,18 @@ Item {
             }
             walk(panel)
             compare(separators.length, 2)
+        }
+
+        function test_detailSaysWhy() {
+            const item = findChild(panel, "menuItem2")
+            const detail = findChild(item, "detail")
+            verify(detail.visible)
+            compare(detail.text, "Not available yet")
+            compare(detail.color, Tokens.color.tertiaryLabel)
+            compare(item.Accessible.description, "Not available yet")
+            verify(detail.x + detail.width <= item.width, "detail fits inside the item")
+            verify(!findChild(findChild(panel, "menuItem0"), "detail").visible, "no detail, nothing shown")
+            verify(panel.implicitWidth >= panel.contentWidth, "the panel makes room for the detail")
         }
 
         function test_fitsWidestItem() {

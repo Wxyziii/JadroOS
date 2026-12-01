@@ -10,7 +10,8 @@ import JadroOS.DesignSystem
 FocusScope {
     id: panel
 
-    // [{ action, text, enabled, separatorBefore }]
+    // [{ action, text, enabled, separatorBefore, detail }]. detail (optional) is shown dimmed at
+    // the trailing edge, e.g. why an item is unavailable; it's also the accessible description.
     property var items: []
     property int currentIndex: -1
     // Keyboard focus came from the keyboard: highlight follows currentIndex even without hover.
@@ -23,11 +24,13 @@ FocusScope {
     readonly property int itemHeight: Tokens.size.targetMinimum - 2
     readonly property int padding: Tokens.spacing.xxs + 1
 
-    // Widest label plus the item's text insets.
+    // Widest label (plus its detail) and the item's text insets.
     readonly property real contentWidth: {
         let widest = 0
-        for (const item of items)
-            widest = Math.max(widest, metrics.advanceWidth(item.text))
+        for (const item of items) {
+            const detail = item.detail ? Tokens.spacing.l + detailMetrics.advanceWidth(item.detail) : 0
+            widest = Math.max(widest, metrics.advanceWidth(item.text) + detail)
+        }
         return Math.ceil(widest) + Tokens.spacing.s + Tokens.spacing.l
     }
 
@@ -51,19 +54,30 @@ FocusScope {
             }
         }
     }
-    // Pointer tracking. On Wayland a newly shown popup can get a synthetic hover at a wrong
-    // position (Qt doesn't know the popup's global position), so the first position reported
-    // after opening is only recorded; highlighting starts once the pointer really moves.
+    // Pointer tracking. On Wayland a newly shown popup gets synthetic hovers: first at a wrong
+    // position (Qt doesn't know the popup's global position yet), then at the pointer's real one,
+    // which differ. Positions reported in the first moments after opening are only recorded, and
+    // highlighting starts once the pointer really moves from there; so a pointer resting where
+    // the menu appears doesn't steal the keyboard's highlight.
     property point hoverOrigin: Qt.point(-1, -1)
+    property double openedAt: 0
+    readonly property int settleTime: 250
     function resetPointer() {
         hoverOrigin = Qt.point(-1, -1)
+        openedAt = Date.now()
     }
     function pointerMoved(p: point): bool {
-        if (hoverOrigin.x < 0) {
+        if (hoverOrigin.x < 0 || Date.now() - openedAt < settleTime) {
             hoverOrigin = p
             return false
         }
         return Math.abs(p.x - hoverOrigin.x) + Math.abs(p.y - hoverOrigin.y) > 1
+    }
+
+    // The row box of an item (for tests).
+    function itemBox(index: int): Item {
+        const row = rows.itemAt(index)
+        return row ? row.children[1] : null
     }
 
     function activate(index: int) {
@@ -149,14 +163,15 @@ FocusScope {
 
                     Accessible.role: Accessible.MenuItem
                     Accessible.name: row.modelData.text
+                    Accessible.description: row.modelData.detail ?? ""
                     Accessible.onPressAction: panel.activate(row.index)
 
                     Text {
                         anchors {
                             left: parent.left
                             leftMargin: Tokens.spacing.s
-                            right: parent.right
-                            rightMargin: Tokens.spacing.l
+                            right: detailText.visible ? detailText.left : parent.right
+                            rightMargin: detailText.visible ? Tokens.spacing.s : Tokens.spacing.l
                             verticalCenter: parent.verticalCenter
                         }
                         text: row.modelData.text
@@ -165,6 +180,20 @@ FocusScope {
                         color: !itemBox.selectable ? Tokens.color.tertiaryLabel
                              : itemBox.highlighted ? Tokens.color.accentForeground
                              : Tokens.color.label
+                    }
+
+                    Text {
+                        id: detailText
+                        objectName: "detail"
+                        anchors {
+                            right: parent.right
+                            rightMargin: Tokens.spacing.s
+                            verticalCenter: parent.verticalCenter
+                        }
+                        visible: text.length > 0
+                        text: row.modelData.detail ?? ""
+                        font: Tokens.text.footnote.font
+                        color: itemBox.highlighted ? Tokens.color.accentForeground : Tokens.color.tertiaryLabel
                     }
 
                     MouseArea {
@@ -194,5 +223,9 @@ FocusScope {
     FontMetrics {
         id: metrics
         font: Tokens.text.body.font
+    }
+    FontMetrics {
+        id: detailMetrics
+        font: Tokens.text.footnote.font
     }
 }
