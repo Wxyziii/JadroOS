@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Generate the Tokens.qml singleton and the C++ tokens header from tokens.json.
+"""Generate the Tokens.qml singleton, the C++ tokens header and the KDE color schemes from tokens.json.
 
-    python3 desktop/design-system/generate_tokens.py           # write Tokens.qml and cpp/jadro/tokens.h
-    python3 desktop/design-system/generate_tokens.py --check   # fail if either is stale
+    python3 desktop/design-system/generate_tokens.py           # write every output
+    python3 desktop/design-system/generate_tokens.py --check   # fail if any is stale
 
-The C++ header (for KWin plugins such as the window decoration) has no dependencies.
+The C++ header (for KWin plugins such as the window decoration) has no dependencies. The KDE
+color schemes (kde/JadroOSLight.colors, kde/JadroOSDark.colors) give apps, window decorations
+and KWin's own QML the token colors; the shell applies one when its appearance is set to light
+or dark. They cover the palette only; Qt/GTK styling is the theme generator's (T4.7).
 
 Only the standard library is used, so this runs anywhere (CI, dev VM) without setup.
 """
@@ -21,6 +24,8 @@ HERE = Path(__file__).resolve().parent
 DEFAULT_SOURCE = HERE / "tokens.json"
 DEFAULT_OUTPUT = HERE / "qml" / "JadroOS" / "DesignSystem" / "Tokens.qml"
 DEFAULT_CPP_OUTPUT = HERE / "cpp" / "jadro" / "tokens.h"
+DEFAULT_SCHEME_DIR = HERE / "kde"
+SCHEMES = (("JadroOSLight", "JadroOS Light", False), ("JadroOSDark", "JadroOS Dark", True))
 
 VARIANTS = ("light", "dark", "lightHighContrast", "darkHighContrast")
 # Materials drawn over windows (menus, labels, captions): opaque unless the compositor blurs.
@@ -400,17 +405,61 @@ def generate_cpp(tokens: dict) -> str:
     return "\n".join(out) + "\n"
 
 
+def _kde_rgb(css_hex: str, over: str) -> str:
+    """"r,g,b" for a KDE scheme; a translucent color is blended over the `over` color."""
+    h, b = css_hex[1:], over[1:]
+    alpha = int(h[6:8], 16) / 255 if len(h) == 8 else 1.0
+    return ",".join(str(round(int(h[i:i + 2], 16) * alpha + int(b[i:i + 2], 16) * (1 - alpha)))
+                    for i in (0, 2, 4))
+
+
+def generate_color_scheme(tokens: dict, scheme_id: str, name: str, dark: bool) -> str:
+    """A KDE color scheme (.colors) from the token colors for one appearance."""
+    colors = dict(_named_items(tokens["color"], "color"))
+    window = resolve_color(colors["windowBackground"], dark, False)
+    c = {key: _kde_rgb(resolve_color(variants, dark, False), window) for key, variants in colors.items()}
+    groups = {  # KDE color group: (background, alternate background, foreground)
+        "Window": ("windowBackground", "windowBackground", "label"),
+        "View": ("contentBackground", "underPageBackground", "label"),
+        "Button": ("controlFill", "controlFillHover", "label"),
+        "Header": ("windowBackground", "windowBackground", "label"),
+        "Tooltip": ("contentBackground", "contentBackground", "label"),
+        "Selection": ("selection", "selection", "accentForeground"),
+        "Complementary": ("windowBackground", "windowBackground", "label"),
+    }
+    out = [f"# Generated from desktop/design-system/tokens.json by generate_tokens.py; do not edit.",
+           "[General]", f"ColorScheme={scheme_id}", f"Name={name}", ""]
+    for group, (bg, alt, fg) in groups.items():
+        out += [f"[Colors:{group}]",
+                f"BackgroundNormal={c[bg]}", f"BackgroundAlternate={c[alt]}",
+                f"ForegroundNormal={c[fg]}",
+                f"ForegroundInactive={c['secondaryLabel']}",
+                f"ForegroundActive={c['accent']}", f"ForegroundLink={c['accent']}",
+                f"ForegroundVisited={c['accent']}", f"ForegroundNegative={c['destructive']}",
+                f"ForegroundNeutral={c['warning']}", f"ForegroundPositive={c['success']}",
+                f"DecorationFocus={c['focusRing']}", f"DecorationHover={c['accent']}", ""]
+    out += ["[WM]",
+            f"activeBackground={c['windowBackground']}", f"activeForeground={c['label']}",
+            f"activeBlend={c['windowBackground']}",
+            f"inactiveBackground={c['windowBackground']}", f"inactiveForeground={c['tertiaryLabel']}",
+            f"inactiveBlend={c['windowBackground']}"]
+    return "\n".join(out) + "\n"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, help="Tokens.qml path")
     parser.add_argument("--cpp-output", type=Path, default=DEFAULT_CPP_OUTPUT, help="C++ header path")
+    parser.add_argument("--scheme-dir", type=Path, default=DEFAULT_SCHEME_DIR, help="KDE color scheme directory")
     parser.add_argument("--check", action="store_true", help="exit 1 if an output is out of date")
     args = parser.parse_args(argv)
 
     try:
         tokens = json.loads(args.source.read_text(encoding="utf-8"))
         outputs = [(args.output, generate(tokens)), (args.cpp_output, generate_cpp(tokens))]
+        outputs += [(args.scheme_dir / f"{scheme_id}.colors", generate_color_scheme(tokens, scheme_id, name, dark))
+                    for scheme_id, name, dark in SCHEMES]
     except (OSError, json.JSONDecodeError, TokenError) as exc:
         print(f"tokens: {exc}", file=sys.stderr)
         return 2
@@ -422,7 +471,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"tokens: {path} is out of date; run generate_tokens.py", file=sys.stderr)
         if stale:
             return 1
-        print("tokens: Tokens.qml and tokens.h are up to date")
+        print("tokens: Tokens.qml, tokens.h and the KDE color schemes are up to date")
         return 0
 
     for path, text in outputs:

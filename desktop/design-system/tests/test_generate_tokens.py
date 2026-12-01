@@ -163,7 +163,7 @@ class GeneratorTests(unittest.TestCase):
     def test_check_detects_stale_output(self):
         with tempfile.TemporaryDirectory() as tmp:
             out, hdr = Path(tmp) / "Tokens.qml", Path(tmp) / "tokens.h"
-            args = ["--output", str(out), "--cpp-output", str(hdr)]
+            args = ["--output", str(out), "--cpp-output", str(hdr), "--scheme-dir", tmp]
             self.assertEqual(gt.main(args + ["--check"]), 1)  # missing
             self.assertEqual(gt.main(args), 0)
             self.assertEqual(gt.main(args + ["--check"]), 0)
@@ -181,6 +181,20 @@ class GeneratorTests(unittest.TestCase):
         # Every color appears once per appearance set
         for name, _ in gt._named_items(TOKENS["color"], "color"):
             self.assertEqual(hdr.count(f"// {name}\n"), 4, name)
+
+    def test_kde_color_schemes(self):
+        for scheme_id, _, dark in gt.SCHEMES:
+            with self.subTest(scheme=scheme_id):
+                text = gt.generate_color_scheme(TOKENS, scheme_id, scheme_id, dark)
+                self.assertIn(f"ColorScheme={scheme_id}\n", text)
+                base = "dark" if dark else "light"
+                window = gt._kde_rgb(TOKENS["color"]["windowBackground"][base], "#000000")
+                label = gt._kde_rgb(TOKENS["color"]["label"][base], "#000000")
+                self.assertIn(f"[Colors:Window]\nBackgroundNormal={window}\n", text)
+                self.assertIn(f"ForegroundNormal={label}\n", text)
+                self.assertIn(f"activeBackground={window}\n", text, "title bars match the window")
+        # Translucent fills are blended over the window background, not made opaque as is.
+        self.assertEqual(gt._kde_rgb("#00000080", "#FFFFFF"), "127,127,127")
 
     def test_cpp_rgba(self):
         self.assertEqual(gt._cpp_rgba("#FF000080"), "{255, 0, 0, 128}")

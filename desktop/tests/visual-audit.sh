@@ -8,12 +8,10 @@
 #
 # Scenes: desktop (active and inactive windows, menu bar, Dock), app menu, Dock magnification,
 # snap layout popup, edge-drag preview, Alt+Tab, Mission Control (one and two spaces), Magic
-# Lamp mid-way, About window, the shell's appearance set opposite to the system's, and the
-# effects' state with Reduce motion on.
+# Lamp mid-way, About window, the shell's appearance set opposite to the session's start (which
+# switches the whole system), and the effects' state with Reduce motion on.
 #
-# Alt+Tab and Mission Control need KWin's global shortcuts; tools/dev-nested.sh still passes
-# --no-global-shortcuts whatever JADRO_NESTED_GLOBAL_SHORTCUTS says, so this runs a copy of it
-# without the flag.
+# Alt+Tab and Mission Control need KWin's global shortcuts (JADRO_NESTED_GLOBAL_SHORTCUTS=1).
 set -euo pipefail
 
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -44,13 +42,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-mkdir -p -- "$work/tools"
-sed -e 's/ --no-global-shortcuts//' -e "s|\"\$script_dir/\.\./desktop/|\"$repo/desktop/|g" \
-    "$repo/tools/dev-nested.sh" > "$work/tools/dev-nested.sh"
-chmod +x "$work/tools/dev-nested.sh"
-
 log=$work/session.log
-JADRO_DEV_NESTED="$work/tools/dev-nested.sh" QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="kwin_scripting=true" \
+JADRO_NESTED_GLOBAL_SHORTCUTS=1 QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="kwin_scripting=true" \
     timeout --kill-after=5s 400s "$repo/desktop/compositor/decoration/dev/run-nested.sh" "${flag[@]}" > "$log" 2>&1 &
 launcher=$!
 for ((i = 0; i < 150; i++)); do
@@ -175,16 +168,21 @@ shot 09-about
 kwin_js "const a = workspace.windowList().find(w => w.caption.startsWith('About')); if (a) a.closeWindow(); print('JADRO ok');" >/dev/null
 sleep 0.5
 
-# 10: the shell's appearance opposite to the system's color scheme.
+# 10: the shell's appearance set opposite to how the session started: everything follows.
 opposite=$([[ $mode == light ]] && echo dark || echo light)
 ipc appearance set "$opposite" >/dev/null
 sleep 1
 activate Mail
 away
-shot 10-shell-$opposite-system-$mode
+shot 10-set-$opposite
 inj keydown ctrl sleep 80 key up sleep 80 keyup ctrl sleep 1200 move 300 400 sleep 500
-shot 10b-mission-control-shell-$opposite
+shot 10b-mission-control-set-$opposite
 inj key escape sleep 800
+inj keydown alt sleep 150 key tab sleep 2600 keyup alt sleep 400 &
+holder=$!
+sleep 2.2
+shot 10c-alt-tab-set-$opposite
+wait "$holder"
 ipc appearance set auto >/dev/null
 sleep 0.5
 
@@ -193,7 +191,7 @@ ipc appearance reduceMotion true >/dev/null
 sleep 2
 note "reduce motion on: effects $(effects)"
 note "reduce motion on: kwinrc minimize $(XDG_CONFIG_HOME="$session/config" kreadconfig6 --file kwinrc --group Effect-org.jadroos.minimize --key ReduceMotion), mission control $(XDG_CONFIG_HOME="$session/config" kreadconfig6 --file kwinrc --group Effect-org.jadroos.missioncontrol --key ReduceMotion)"
-note "reduce motion on: KDE AnimationDurationFactor (switcher, edge-drag preview follow this) = '$(XDG_CONFIG_DIRS="$config_dirs" XDG_CONFIG_HOME="$session/config" kreadconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor)'"
+note "reduce motion on: color scheme '$(XDG_CONFIG_DIRS="$config_dirs" XDG_CONFIG_HOME="$session/config" kreadconfig6 --file kdeglobals --group General --key ColorScheme)', KDE AnimationDurationFactor (switcher, edge-drag preview follow this) = '$(XDG_CONFIG_DIRS="$config_dirs" XDG_CONFIG_HOME="$session/config" kreadconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor)'"
 ipc appearance reduceMotion false >/dev/null
 sleep 2
 note "reduce motion off: effects $(effects)"

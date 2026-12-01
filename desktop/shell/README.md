@@ -23,6 +23,8 @@ qs ipc --path desktop/shell/shell.qml call appearance toggle
 
 For the nested session, prefix these with `WAYLAND_DISPLAY=<session-dir>/wayland`. Editing the file by hand takes effect immediately. An unknown mode or a broken file means `auto` (a broken file logs one warning). Unknown modes passed over IPC are refused with an error. The wallpaper cross-fades on a change (instantly with reduce motion); the bars switch at once.
 
+Light and dark are one switch for the whole system, as on the reference. Setting `light` or `dark` also applies the matching KDE color scheme (`SystemColorScheme.qml`, with `plasma-apply-colorscheme`), so apps, their title bars, Alt+Tab and Mission Control follow. The JadroOS schemes are generated from the tokens (`desktop/design-system/kde/`); Breeze Light or Dark is used where they aren't installed. `auto` applies nothing and follows the system scheme. `qs ipc … call appearance colorScheme` prints the scheme last applied.
+
 The shell imports the design tokens as `JadroOS.DesignSystem`, so `desktop/design-system/qml` must be on `QML_IMPORT_PATH`. `tools/dev-nested.sh` sets it; the JadroOS session script (T1.5) must set it too. Quickshell's own directory imports don't see the module's `singleton` declaration.
 
 Tests and lint (from the repo root):

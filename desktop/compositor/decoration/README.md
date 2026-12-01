@@ -16,7 +16,7 @@ The JadroOS KWin window decoration, a C++ KDecoration3 plugin with the id `org.j
   - The menu is offered on the active window only, because those actions act on the active window and a decoration can't activate its window. A plain click on the green light still zooms any window.
   - A unit test fails if the snap script renames one of the actions.
  KWin can ask for this around windows that draw their own frame (client-side decorations). Then there's no title bar, no buttons, no outline and no corner clipping, only the shadow.
-- **Light/dark:** follows the window's color scheme (KWin gives each decoration its window's palette). The shell's appearance switch (T1.1) and the system color scheme are tied together later (T1.6/T4.7).
+- **Light/dark:** follows the window's color scheme (KWin gives each decoration its window's palette). The shell's appearance switch applies the JadroOS color scheme for an explicit light or dark choice, so the decoration follows it (Phase 2 audit, finding 1).
 - **Tokens:** every color and size comes from `desktop/design-system/cpp/jadro/tokens.h`, generated from `tokens.json` like `Tokens.qml`.
 
 ## Build and test
@@ -80,7 +80,7 @@ It checks that hovering the green light opens the popup and that Escape closes i
 | `src/decoration.*`, `src/button.*` | The KDecoration3 `Decoration` and `DecorationButton` subclasses |
 | `src/plugin.cpp`, `metadata.json` | Plugin factory and metadata |
 | `tests/test_style.cpp` | Qt Test unit tests |
-| `dev/` | Nested-session wrapper, dev `kwinrc`, dev color scheme writer, test windows (Qt and GTK CSD), interaction test |
+| `dev/` | Nested-session wrapper, dev `kwinrc`, dev kdeglobals writer (from the generated JadroOS color schemes), test windows (Qt and GTK CSD), interaction test |
 | `dev/fake-input/` | `jadro-fake-input`: dev-only pointer and keyboard driver for the nested session (KWin fake input). It refuses any `WAYLAND_DISPLAY` other than a nested session's `<session-dir>/wayland`, so it can't inject into the real desktop |
 
 ## Not yet

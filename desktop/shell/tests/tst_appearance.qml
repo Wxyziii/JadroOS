@@ -22,6 +22,17 @@ TestCase {
         verify(!appearance.dark, "an explicit light mode ignores the system scheme")
     }
 
+    function test_colorSchemesFollowExplicitModes() {
+        compare(appearance.colorSchemes.length, 0, "auto follows the system scheme, applies none")
+        appearance.mode = "dark"
+        compare(appearance.colorSchemes, ["JadroOSDark", "BreezeDark"])
+        appearance.mode = "light"
+        appearance.systemDark = true
+        compare(appearance.colorSchemes, ["JadroOSLight", "BreezeLight"])
+        appearance.mode = "purple"
+        compare(appearance.colorSchemes.length, 0)
+    }
+
     function test_autoFollowsSystem() {
         verify(!appearance.dark)
         appearance.systemDark = true
