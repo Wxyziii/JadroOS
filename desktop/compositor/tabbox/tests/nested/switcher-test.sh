@@ -150,8 +150,16 @@ check "switching to a minimized window restores it" $([[ $w == "false true" ]]; 
 
 # The panel is opaque (KWin's blur is off in the session): inside the panel, over a window
 # and over the wallpaper, it's the same color.
-pa=$(pixel 01-switcher-open 150 500)
-pb=$(pixel 01-switcher-open 512 520)
+# Measured on a switcher held long enough to finish fading in: KWin fades it in and out, and
+# in the nested session the fade advances only as frames come, so at 0.9 s it can still be
+# part-transparent (seen in the Phase 2 audit).
+inj keydown alt sleep 150 key tab sleep 2600 keyup alt sleep 400 &
+holder=$!
+sleep 2.2
+shot 06-switcher-settled
+wait "$holder"
+pa=$(pixel 06-switcher-settled 150 500)
+pb=$(pixel 06-switcher-settled 512 520)
 # Within 3 per channel: rendering noise is ±1; a see-through panel differed by far more.
 same=$(python3 -c "a='$pa'.split(); b='$pb'.split(); print(int(all(abs(int(x)-int(y)) <= 3 for x, y in zip(a, b))))")
 check "the switcher panel is opaque" $([[ $same == 1 ]]; echo $?) "over wallpaper $pa, over a window $pb"
