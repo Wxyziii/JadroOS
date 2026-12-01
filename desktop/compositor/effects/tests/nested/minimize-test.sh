@@ -210,7 +210,7 @@ screen_h=768
 # remote runner's wall-clock limit.
 factor=${JADRO_TEST_ANIMATION_FACTOR:-20}
 [[ $factor =~ ^[1-9][0-9]?$ ]] || { echo 'Expected a positive animation factor below 100.' >&2; exit 2; }
-XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor "$factor"
+DBUS_SESSION_BUS_ADDRESS=$bus XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --notify "$factor"
 DBUS_SESSION_BUS_ADDRESS=$bus qdbus6 org.kde.KWin /KWin org.kde.KWin.reconfigure >/dev/null
 effects() { DBUS_SESSION_BUS_ADDRESS=$bus qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.loadedEffects | tr '\n' ' '; }
 # The shell applies its setting at startup: Magic Lamp (Genie style) minimizes into the Dock.
@@ -220,12 +220,11 @@ check "Magic Lamp is the minimize effect (not Squash, not the cross-fade one)" \
     $([[ $(ipc appearance minimizeEffect) == magiclamp && " $loaded " == *" magiclamp "* && " $loaded " != *" org.jadroos.minimize "* && " $loaded " != *" squash "* ]]; echo $?) "$loaded"
 window_ms=$(python3 -c "import json; print(json.load(open('$repo/desktop/design-system/tokens.json'))['motion']['duration']['window'])")
 # As KWin sees it: the session's own config over the dev defaults (XDG_CONFIG_DIRS).
-lamp_ms=$(XDG_CONFIG_DIRS="$config_dirs" XDG_CONFIG_HOME="$session/config" kreadconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration)
-check "Magic Lamp runs for motion.duration.window" $([[ $lamp_ms == "$window_ms" ]]; echo $?) "kwinrc $lamp_ms, token $window_ms"
-# Magic Lamp uses a duration set in its config as is (KDE's animation speed doesn't scale it),
-# so the test slows it through that setting and restores it before switching back.
-XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration "$((window_ms * factor))"
-DBUS_SESSION_BUS_ADDRESS=$bus qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.reconfigureEffect magiclamp >/dev/null
+lamp() { XDG_CONFIG_DIRS="$config_dirs" XDG_CONFIG_HOME="$session/config" kreadconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration; }
+# Magic Lamp uses a duration set in its config as is, so the shell writes it scaled by KDE's
+# animation speed: slowed down above, it runs for motion.duration.window times the factor.
+for ((i = 0; i < 25; i++)); do [[ $(lamp) == $((window_ms * factor)) ]] && break; sleep 0.2; done
+check "Magic Lamp runs for motion.duration.window, scaled by KDE's animation speed" $([[ $(lamp) == $((window_ms * factor)) ]]; echo $?) "kwinrc $(lamp), token $window_ms, speed $factor"
 
 open_window Notes "#ff00ff"
 place Notes 292 120
@@ -365,13 +364,21 @@ check "no Dock target: warps toward the pointer and hides" \
 kwin_js "const a = workspace.windowList().find(w => w.caption.startsWith('About')); a.closeWindow(); print('JADRO ok');" >/dev/null
 
 # 8. Reduce motion: the shell passes it to KWin; minimizing cross-fades in place.
+# KDE's animation speed (KWin's own animations follow it), as KWin sees it.
+speed() { XDG_CONFIG_DIRS="$config_dirs" XDG_CONFIG_HOME="$session/config" kreadconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --default 1; }
+speed_before=$(speed)
 ipc appearance reduceMotion true >/dev/null
 for ((i = 0; i < 20; i++)); do [[ $(ipc appearance compositorReduceMotion) == true ]] && break; sleep 0.2; done
+check "reduce motion sets KDE's animation speed to instant (Alt+Tab, edge-drag preview)" $([[ $(speed) == 0 ]]; echo $?) "speed $(speed)"
 effect_setting() { XDG_CONFIG_HOME="$session/config" kreadconfig6 --file kwinrc --group Effect-org.jadroos.minimize --key ReduceMotion; }
 check "reduce motion reaches the effect's config" $([[ $(ipc appearance compositorReduceMotion) == true && $(effect_setting) == true ]]; echo $?) "ipc $(ipc appearance compositorReduceMotion), kwinrc $(effect_setting)"
 loaded=$(effects)
 check "reduce motion swaps Magic Lamp for the cross-fade effect" \
     $([[ $(ipc appearance minimizeEffect) == org.jadroos.minimize && " $loaded " == *" org.jadroos.minimize "* && " $loaded " != *" magiclamp "* ]]; echo $?) "$loaded"
+# Slowed again to see the fade (at "instant" it keeps motion.duration.fast); less than the
+# moves, so the whole fade fits in the recording.
+DBUS_SESSION_BUS_ADDRESS=$bus XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --notify 6
+DBUS_SESSION_BUS_ADDRESS=$bus qdbus6 org.kde.KWin /KWin org.kde.KWin.reconfigure >/dev/null
 kwin_js "$find_js workspace.activeWindow = find('Notes'); print('JADRO ok');" >/dev/null
 sleep 0.5
 set_minimized Notes true
@@ -392,14 +399,21 @@ print(0 if same and fading and rows[-1][0] == 0 else 1)") "$(xargs <<<"$frames")
 check "reduce motion: the window ends up hidden" $([[ $(minimized Notes) == true ]]; echo $?)
 set_minimized Notes false
 wait_frame 13-reduce-motion-back magenta "c > 0 and w == $bw" >/dev/null
-XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration "$window_ms"
+# Back to what Reduce motion set, so turning it off has to restore the speed.
+DBUS_SESSION_BUS_ADDRESS=$bus XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --notify 0
 ipc appearance reduceMotion false >/dev/null
 for ((i = 0; i < 20; i++)); do [[ $(ipc appearance compositorReduceMotion) == false ]] && break; sleep 0.2; done
+check "turning reduce motion off puts KDE's animation speed back" $([[ $(speed) == "$speed_before" ]]; echo $?) "speed $(speed), was $speed_before"
 check "turning reduce motion off reaches the effect's config" $([[ $(ipc appearance compositorReduceMotion) == false && $(effect_setting) == false ]]; echo $?) "kwinrc $(effect_setting)"
 loaded=$(effects)
 check "and brings Magic Lamp back" $([[ " $loaded " == *" magiclamp "* && " $loaded " != *" org.jadroos.minimize "* ]]; echo $?) "$loaded"
-lamp_ms=$(XDG_CONFIG_DIRS="$config_dirs" XDG_CONFIG_HOME="$session/config" kreadconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration)
-check "with Magic Lamp back at motion.duration.window" $([[ $lamp_ms == "$window_ms" ]]; echo $?) "kwinrc $lamp_ms"
+for ((i = 0; i < 25; i++)); do [[ $(lamp) == $((window_ms * factor)) ]] && break; sleep 0.2; done
+check "with Magic Lamp back at motion.duration.window times the speed" $([[ $(lamp) == $((window_ms * factor)) ]]; echo $?) "kwinrc $(lamp)"
+# KDE's speed at "instant" without Reduce motion: Magic Lamp follows it too (0 = KWin's
+# default duration scaled to nothing).
+DBUS_SESSION_BUS_ADDRESS=$bus XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --notify 0
+for ((i = 0; i < 25; i++)); do [[ $(lamp) == 0 ]] && break; sleep 0.2; done
+check "KDE's animation speed at instant turns Magic Lamp off" $([[ $(lamp) == 0 ]]; echo $?) "kwinrc $(lamp)"
 
 printf '%s failure(s); screenshots in %s\n' "$failures" "$out"
 WAYLAND_DISPLAY="$session/wayland" quickshell kill --path "$repo/desktop/shell/shell.qml" >/dev/null 2>&1 || true

@@ -11,8 +11,8 @@ A minimized window pours into its Dock icon in the Genie style, the reference's 
 |---|---|
 | Normally | KWin's **Magic Lamp** effect, set to `motion.duration.window` (400 ms). It warps the window into the icon rectangle the Dock publishes. The owner chose it after trying it against a plain scale (T2.4 review). A script effect can't bend a window, and KDE maintains Magic Lamp, so it keeps working across KWin updates |
 | No Dock icon | The shell's own windows, or no Dock running: Magic Lamp warps the window toward the mouse pointer |
-| Reduce motion | The shell swaps in `org.jadroos.minimize`, which cross-fades in place for 150 ms (`motion.duration.fast`) |
-| Animations off | Turn on Reduce motion. KWin runs a duration set in Magic Lamp's config as is, so KDE's global animation speed, even "instant", doesn't change it |
+| Reduce motion | The shell swaps in `org.jadroos.minimize`, which cross-fades in place for 150 ms (`motion.duration.fast`). The shell also sets KDE's animation speed to instant; the fade keeps its 150 ms there |
+| KDE's animation speed | KWin runs a duration set in Magic Lamp's config as is, so the shell writes it scaled: 400 ms times the speed, 0 (off) at "instant". It rereads the speed when kdeglobals reports a change (`CompositorSettings.qml`) |
 
 ### `org.jadroos.minimize`
 
@@ -63,7 +63,7 @@ desktop/compositor/effects/tests/nested/minimize-test.sh [--dark] [output-dir]
 ```
 
 The decoration's `dev/run-nested.sh` makes `org.jadroos.minimize` available from the repo and enables Magic Lamp in its `kwinrc`. The test checks:
-- **Effects:** Magic Lamp is the minimize effect, set to the token's duration. Reduce motion swaps in the cross-fade effect, and turning it off brings Magic Lamp back.
+- **Effects:** Magic Lamp is the minimize effect, set to the token's duration times KDE's animation speed. Reduce motion swaps in the cross-fade effect and sets the speed to instant; turning it off brings Magic Lamp back and restores the speed. At "instant" without Reduce motion, Magic Lamp is off.
 - **Icons:** KWin's icon rectangle equals the Dock icon, for an unpinned app (test windows), a pinned app (System Settings) and two windows of one app.
 - **Movement:** with Magic Lamp, mid-way frames show less of the window and closer to its icon, and it never reappears on its way in. Clicking the Dock icon brings it back to its exact place.
 - **Interrupted minimize:** the window turns around without disappearing or jumping.
@@ -72,7 +72,7 @@ The decoration's `dev/run-nested.sh` makes `org.jadroos.minimize` available from
 
 The Scale style of `org.jadroos.minimize` is covered by the unit tests only.
 
-It slows animations 20× by default so screenshots catch them mid-way. Set `JADRO_TEST_ANIMATION_FACTOR` for a shorter or longer capture run. That's KDE's animation speed for `org.jadroos.minimize`, and Magic Lamp's own duration setting for Magic Lamp, which ignores KDE's speed. In the nested session KWin only paints, and so only advances animations, when a frame is asked for, which a hidden nested window rarely gets. So the test screenshots until it sees the state it's looking for instead of waiting on the clock. Real speed can only be judged in the real session.
+It slows animations 20× by default so screenshots catch them mid-way. Set `JADRO_TEST_ANIMATION_FACTOR` for a shorter or longer capture run. That's KDE's animation speed, which the shell turns into Magic Lamp's duration setting. In the nested session KWin only paints, and so only advances animations, when a frame is asked for, which a hidden nested window rarely gets. So the test screenshots until it sees the state it's looking for instead of waiting on the clock. Real speed can only be judged in the real session.
 
 Not covered: several monitors (KWin picks the nearest Dock), fractional scaling, the Dock auto-hiding (not built yet).
 
@@ -93,7 +93,7 @@ The [production session](../../../platform/session/README.md#minimize-to-dock-an
 | Spaces | Click a preview to switch to that space and close. `Ctrl+Left`/`Ctrl+Right` show the previous or next space and stay open. **+** adds a space. Hovering a preview shows **×**, which removes it (not the last one); KWin moves its windows to a remaining space |
 | Move a window | Drag it onto a space's preview |
 | Shows | What Alt+Tab would on this screen, minimized windows excepted (they're in the Dock) |
-| Reduce motion | The windows cross-fade in place for 150 ms (`motion.duration.fast`) instead of moving. The shell writes `kwinrc` `[Effect-org.jadroos.missioncontrol] ReduceMotion` and asks KWin to reload the effect (`CompositorSettings.qml`) |
+| Reduce motion | The windows cross-fade in place for 150 ms (`motion.duration.fast`) instead of moving (also at KDE's "instant" speed, which the shell's Reduce motion sets). The shell writes `kwinrc` `[Effect-org.jadroos.missioncontrol] ReduceMotion` and asks KWin to reload the effect (`CompositorSettings.qml`) |
 | Dark | Follows the color scheme, as the edge-drag preview does |
 
 | File | What it is |

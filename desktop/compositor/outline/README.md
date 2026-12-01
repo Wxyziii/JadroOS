@@ -1,6 +1,6 @@
 # Edge-drag snapping preview
 
-What KWin shows while a window is dragged to a screen edge or corner (T2.3): a rounded frame tinted with the accent color, over the area the window will take. With animations on, it grows from the window's current frame. It follows the color scheme for dark mode, and follows KDE's animation-speed setting for reduce motion (KWin runs its own copy of the tokens).
+What KWin shows while a window is dragged to a screen edge or corner (T2.3): a rounded frame tinted with the accent color, over the area the window will take. With animations on, it grows from the window's current frame for `motion.normal` scaled by KDE's animation speed. It follows the color scheme for dark mode, and KDE's animation speed for reduce motion: at "instant" it appears at the target at once. The shell's Reduce motion sets that speed (KWin runs its own copy of the tokens).
 
 KWin draws its quick-tile outline from a QML file it looks up in the data directories, set as `kwinrc` `[Outline] QmlPath=<data-relative path>`. JadroOS ships:
 

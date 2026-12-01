@@ -18,10 +18,13 @@ KWinComponents.SceneEffect {
     property bool open: false
     readonly property bool reduceMotion: effect.configuration.ReduceMotion === true
     // KWin's copy of the tokens never has reduceMotion set (that's the shell's); the effect's
-    // own ReduceMotion setting stands for it here. KDE's animation speed scales it (Kirigami's
-    // longDuration is 200 ms at normal speed, 0 at "instant").
+    // own ReduceMotion setting stands for it here. KDE's animation speed scales the move
+    // (Kirigami's longDuration is 200 ms at normal speed, 0 at "instant"); the Reduce motion
+    // cross-fade keeps its own duration at "instant", since the shell sets that speed with it.
     readonly property real speed: Kirigami.Units.longDuration / 200
-    readonly property int duration: Math.round((reduceMotion ? Tokens.motion.fast : Tokens.motion.window) * speed)
+    readonly property int duration: reduceMotion
+        ? (Math.round(Tokens.motion.fast * speed) || Tokens.motion.fast)
+        : Math.round(Tokens.motion.window * speed)
 
     delegate: ScreenView {}
 
