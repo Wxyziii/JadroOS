@@ -13,8 +13,7 @@
 # removing a space, and reduce motion (a cross-fade: windows never seen mid-way).
 # The three-finger swipe can't be tested here: KWin's fake input has no touchpad gestures.
 #
-# Ctrl+Up needs KWin's global shortcuts, which tools/dev-nested.sh turns off; as in the window
-# switcher test, a temporary copy of it runs without --no-global-shortcuts.
+# Opt in to global shortcuts in the private nested session.
 set -euo pipefail
 
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -46,16 +45,9 @@ cleanup() {
 }
 trap cleanup EXIT
 
-mkdir -p -- "$work/tools"
-sed -e 's/ --no-global-shortcuts//' -e "s|\"\$script_dir/\.\./desktop/|\"$repo/desktop/|g" \
-    "$repo/tools/dev-nested.sh" > "$work/tools/dev-nested.sh"
-chmod +x "$work/tools/dev-nested.sh"
-# Only KWin's own argument counts (the launcher may also keep the flag in a variable).
-grep -q -- ' --no-global-shortcuts' "$work/tools/dev-nested.sh" && { echo "missioncontrol-test: couldn't enable global shortcuts" >&2; exit 1; }
-
 log=$work/session.log
 # KDE's animation speed 4x slower from the start, so screenshots catch Mission Control on its way.
-JADRO_ANIMATION_FACTOR=4 JADRO_DEV_NESTED="$work/tools/dev-nested.sh" QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="kwin_scripting=true" \
+JADRO_ANIMATION_FACTOR=4 JADRO_NESTED_GLOBAL_SHORTCUTS=1 QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="kwin_scripting=true" \
     timeout --kill-after=5s 400s "$repo/desktop/compositor/decoration/dev/run-nested.sh" "${flag[@]}" > "$log" 2>&1 &
 launcher=$!
 for ((i = 0; i < 150; i++)); do

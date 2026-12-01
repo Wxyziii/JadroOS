@@ -28,7 +28,7 @@ pending if their feature has not landed.
 
 | Check | Steps and expected result | Evidence |
 |---|---|---|
-| Workspace defaults | Start JadroOS and open Overview with Meta+W. Verify four workspaces in one row. Press Ctrl+F1 through Ctrl+F4 and confirm each workspace is selected. | Screenshot of Overview and shortcut or workspace-state log |
+| Workspace defaults | Start JadroOS and open Mission Control with Ctrl+Up. Verify four workspaces in one row. Press Ctrl+F1 through Ctrl+F4 and confirm each workspace is selected. | Screenshot of Overview and shortcut or workspace-state log |
 | Move a window | Focus a window on workspace 1, use Ctrl+Shift+F3, and switch to workspace 3 with Ctrl+F3. The window is present on 3 and absent on 1. Repeat with a different target. | Window/workspace IDs or screenshots before and after |
 | Individual-window MRU | Focus all three windows in a known order. Alt+Tab walks the recent individual windows, including both windows of the same app. Shift reverses the order. Escape restores the original focus; typing in the focused client still works. | Activation order and Escape result |
 | Snap and restore | Drag to an output edge, quick-tile with Meta+Arrow, and use a quarter and third shortcut from [JadroOS Snap](../desktop/compositor/scripts/snap/README.md). Keep windows inside the work area. Save with Meta+Alt+S, move/minimize the windows, and restore with Meta+Alt+R. Close one member and repeat. | Geometry, focus, and screenshot |

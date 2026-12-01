@@ -125,7 +125,7 @@ The nested test opens Mission Control with the real `Ctrl+Up` and finds three co
 - **Spaces:** adding one, dragging a window onto it, `Ctrl+Right`, clicking a preview, and removing a space.
 - **Reduce motion:** windows are never seen mid-way.
 
-It slows KDE's animations 4× from the start (`JADRO_ANIMATION_FACTOR` in `run-nested.sh`), and asks KWin whether the effect is active. `Ctrl+Up` needs KWin's global shortcuts, so like the switcher test it runs a copy of `tools/dev-nested.sh` without `--no-global-shortcuts`. `JADRO_NESTED_GLOBAL_SHORTCUTS` doesn't work yet (#22).
+It slows KDE's animations 4× from the start (`JADRO_ANIMATION_FACTOR` in `run-nested.sh`), and asks KWin whether the effect is active. The test enables Ctrl+Up in the private nested session with `JADRO_NESTED_GLOBAL_SHORTCUTS=1`.
 
 Not covered by tests:
 - **The three-finger swipe:** KWin's fake input has no touchpad gestures. It needs a manual check on hardware with a touchpad.

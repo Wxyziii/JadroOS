@@ -97,4 +97,18 @@ if [[ $managed == unset ]]; then
     fi
 fi
 
+# A customized Overview binding or an explicit effect selection belongs to the
+# user. The unmodified legacy shortcut is inactive once Overview is disabled.
+overview_shortcut=$(read_setting "$profile/kglobalshortcutsrc" kwin Overview)
+if [[ $(read_setting "$kwinrc" Plugins org.jadroos.missioncontrolEnabled) == unset &&
+      $(read_setting "$kwinrc" Plugins overviewEnabled) == unset &&
+      ( $overview_shortcut == unset || $overview_shortcut == 'Meta+W,Meta+W,'* ) ]]; then
+    temp=$(mktemp -- "$profile/.default.XXXXXXXX")
+    cp --preserve=mode -- "$kwinrc" "$temp"
+    stage_default Plugins overviewEnabled
+    stage_default Plugins org.jadroos.missioncontrolEnabled
+    mv -T -- "$temp" "$kwinrc"
+    temp=
+fi
+
 printf '%s\n' "$profile"

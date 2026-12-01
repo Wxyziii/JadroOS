@@ -20,7 +20,7 @@ its normal configuration directory.
 The profile starts with four workspaces in one row, click-to-focus, smart placement, and
 KWin's Wayland compositor. Blur and wobbly windows are off. Window switching
 uses most-recent order and includes individual windows from the same app.
-The JadroOS switcher, edge-drag outline and Minimize-to-Dock effect load
+The JadroOS switcher, edge-drag outline, Minimize-to-Dock and Mission Control load
 inside KWin.
 
 | Shortcut | Default |
@@ -32,7 +32,7 @@ inside KWin.
 | Alt+F3 | Open the window operations menu |
 | Ctrl+F1 through Ctrl+F4 | Switch to workspace 1 through 4 |
 | Ctrl+Shift+F1 through Ctrl+Shift+F4 | Move the active window to workspace 1 through 4 |
-| Meta+W | Open KWin Overview |
+| Ctrl+Up | Open or close Mission Control |
 | Alt+F2 | Open KRunner |
 | Alt+Space | Reserved for Spotlight in T3.3 |
 
@@ -97,6 +97,34 @@ selected one. It leaves the configured Magic Lamp duration alone. Arch's
 `util-linux` supplies the profile install lock (`flock`). Stock Plasma
 uses its own config and does not inherit the JadroOS package path.
 
+### Mission Control and existing profiles
+
+KWin discovers Mission Control in the session-local
+`kwin/effects/org.jadroos.missioncontrol` directory and imports the design
+tokens from the session's `QML_IMPORT_PATH`. Mission Control registers
+Ctrl+Up and replaces KDE Overview in the default JadroOS profile.
+Quickshell writes and reloads its Reduce Motion setting independently
+of the minimize selection. Stock Plasma retains its own effects and shortcuts.
+
+On the next login, the installer adopts Mission Control when both effect
+settings are unset and Overview's shortcut is absent or matches the shipped
+Meta+W binding. Explicit effect choices and customized Overview bindings
+remain in place. The old Meta+W entry can remain in an updated profile's
+shortcut file because the disabled Overview effect does not register it.
+Existing shortcuts are left intact. If Ctrl+Up is already assigned, review
+the assignment before binding Mission Control.
+
+To opt in manually, log out of JadroOS and use the following commands
+against its profile. Keep a copy of the config for rollback.
+
+```bash
+profile=$(platform/session/install-defaults)
+backup=$(mktemp -- "$profile/kwinrc.before-mission-control.XXXXXXXX")
+cp -- "$profile/kwinrc" "$backup"
+kwriteconfig6 --file "$profile/kwinrc" --group Plugins --key overviewEnabled --type bool false
+kwriteconfig6 --file "$profile/kwinrc" --group Plugins --key org.jadroos.missioncontrolEnabled --type bool true
+```
+
 ## Manual installation in the dev VM
 
 Log out of other graphical sessions for the same user before selecting JadroOS.
@@ -108,7 +136,7 @@ Install the runtime dependencies with a full Arch upgrade.
 
 ```bash
 sudo pacman -Syu --needed kwin qt6-wayland xorg-xwayland quickshell plasma-workspace \
-    kded polkit-kde-agent xdg-desktop-portal xdg-desktop-portal-kde breeze kconfig dbus util-linux
+    kded polkit-kde-agent xdg-desktop-portal xdg-desktop-portal-kde breeze kconfig dbus util-linux kirigami
 ```
 
 Install a root-owned copy of the runtime files for the system-wide login entry.
@@ -120,7 +148,8 @@ sudo install -d -m 0755 /usr/local/share/jadroos/desktop/compositor/{tabbox,outl
 sudo cp -R --no-preserve=ownership,mode desktop/shell desktop/design-system /usr/local/share/jadroos/desktop/
 sudo cp -R --no-preserve=ownership,mode desktop/compositor/tabbox/org.jadroos.switcher /usr/local/share/jadroos/desktop/compositor/tabbox/
 sudo install -m 0644 desktop/compositor/outline/{outline.qml,OutlineView.qml} /usr/local/share/jadroos/desktop/compositor/outline/
-sudo cp -R --no-preserve=ownership,mode desktop/compositor/effects/org.jadroos.minimize /usr/local/share/jadroos/desktop/compositor/effects/
+sudo cp -R --no-preserve=ownership,mode desktop/compositor/effects/org.jadroos.{minimize,missioncontrol} \
+    /usr/local/share/jadroos/desktop/compositor/effects/
 sudo install -m 0755 platform/session/{jadro-session,install-defaults} /usr/local/share/jadroos/platform/session/
 sudo install -m 0644 platform/session/defaults/{kwinrc,kglobalshortcutsrc} /usr/local/share/jadroos/platform/session/defaults/
 sudo ln -sfn /usr/local/share/jadroos/platform/session/jadro-session /usr/local/bin/jadro-session
@@ -208,7 +237,7 @@ This runs the launcher with a windowed KWin backend, XWayland, a private
 D-Bus bus, and the real shell. It checks the guard against launching over an
 existing desktop, environment handoff, service start and stop requests,
 KDE portal Settings, compositor exit, exclusive effect loading, and the
-shell's reduced-motion writes to the shared profile. With a decoration build, it also checks the loaded
+shell's reduced-motion writes to the shared profile, including when a custom minimize effect is selected. With a decoration build, it also checks the loaded
 plugin, registered shortcuts, and the saved shell appearance. The harness records the systemd calls to avoid changing
 services in the current login session. The nested check uses the same
 [Spectacle capture helper](../../tools/README.md) as shell development.
@@ -232,3 +261,12 @@ targets, a window with no Dock icon, and multi-output/fractional-scale
 placement. Verify that stock Plasma still logs in after JadroOS ends.
 Nested screenshots exercise behavior in the dev VM, where frame delivery
 depends on the host. Physical timing and GPU performance remain pending.
+
+## Mission Control touchpad verification
+
+In a full JadroOS login on a machine with a touchpad, verify that three
+fingers up opens Mission Control and three fingers down closes it. Check that
+a short interrupted swipe returns to the previous state. Record device,
+session, output scale and result in the acceptance evidence. Nested fake
+input can exercise the keyboard, pointer and window drag, and has no
+touchpad gestures.

@@ -86,7 +86,7 @@ fi
 
 # KWin selects windowed mode when given the parent Wayland display.
 kwin_wayland "${backend[@]}" --socket "$socket" \
-    --width "$width" --height "$height" --scale "$scale" --no-lockscreen --no-global-shortcuts --no-kactivities &
+    --width "$width" --height "$height" --scale "$scale" --no-lockscreen "${shortcut_flags[@]}" --no-kactivities &
 kwin_pid=$!
 for ((attempt = 0; attempt < 100; attempt++)); do
     [[ ! -S $socket ]] || break

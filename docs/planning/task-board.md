@@ -12,8 +12,8 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | Who | Next ticket(s) | Notes |
 |---|---|---|
 | Owner | Phase 1 login acceptance | Start JadroOS from the dev VM login screen, then verify the stock Plasma fallback |
-| Codex | T2.4 Genie session alignment | T3.1 follows the Phase 1 exit gate |
-| Claude | T2.5 | Mission Control |
+| Codex | T2.5 production session and CI | T3.1 follows the Phase 1 exit gate |
+| Claude | T2.5 cross-review | Review Mission Control session and CI integration |
 
 ## Status
 
@@ -47,7 +47,8 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T2.2 Snap KWin script | Codex | done | PR #19 |
 | T2.3 Snap layout popup | Claude | done | PR #24 |
 | T2.4 Minimize-to-Dock | Claude | done | PR #31, PR #33 |
-| T2.5 Mission Control | Claude | in review | PR #36 |
+| T2.5 Mission Control | Claude | done | PR #36 |
+| T2.5 Production session and CI | Codex | in review | PR #38 (issue #35) |
 | T2.6 Workspace defaults + regression checklist | Codex | done | PR #20 |
 
 ### Phase 3: Spotlight + AI handoff

@@ -27,6 +27,7 @@ trap cleanup EXIT
 
 mkdir -- "$scratch/bin" "$scratch/config" "$scratch/state"
 export JADRO_TEST_DIR="$scratch" JADRO_TEST_PARENT_DISPLAY="$WAYLAND_DISPLAY"
+export JADRO_TEST_DESIGN_IMPORT="$repo/desktop/design-system/qml"
 export XDG_CONFIG_HOME="$scratch/config" XDG_STATE_HOME="$scratch/state" XDG_DATA_HOME="$scratch/data"
 printf 'Plasma profile sentinel\n' > "$XDG_CONFIG_HOME/kwinrc"
 printf 'Plasma shortcut sentinel\n' > "$XDG_CONFIG_HOME/kglobalshortcutsrc"
@@ -53,7 +54,8 @@ shift
 [[ $XDG_CONFIG_HOME == "$JADRO_TEST_DIR/config/jadroos" ]]
 data_dir=${XDG_DATA_DIRS%%:*}
 [[ $data_dir == "$XDG_RUNTIME_DIR"/jadro-data.* ]]
-[[ -L $data_dir/kwin/effects/org.jadroos.minimize ]]
+[[ -L $data_dir/kwin/effects/org.jadroos.minimize && -L $data_dir/kwin/effects/org.jadroos.missioncontrol ]]
+[[ ${QML_IMPORT_PATH%%:*} == "$JADRO_TEST_DESIGN_IMPORT" ]]
 printf '%s\n' "$data_dir" > "$JADRO_TEST_DIR/data-dir"
 printf '%s\n' "$DBUS_SESSION_BUS_ADDRESS" > "$JADRO_TEST_DIR/bus"
 exec /usr/bin/kwin_wayland --wayland-display "$JADRO_TEST_PARENT_DISPLAY" \
@@ -116,6 +118,8 @@ export DBUS_SESSION_BUS_ADDRESS="$bus" WAYLAND_DISPLAY="$scratch/wayland"
 effect_loaded() {
     qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.isEffectLoaded "$1"
 }
+[[ $(effect_loaded org.jadroos.missioncontrol) == true ]]
+[[ $(effect_loaded overview) == false ]]
 expect_effect() {
     local selected=$1 effect
     for effect in magiclamp org.jadroos.minimize squash; do
@@ -137,10 +141,11 @@ if [[ $custom_minimize == 1 ]]; then
     expect_effect squash
     appearance reduceMotion true >/dev/null
     for ((attempt = 0; attempt < 30; attempt++)); do
-        rg -q '"reduceMotion"\s*:\s*true' "$XDG_STATE_HOME" && break
+        [[ $(appearance compositorReduceMotion) == true ]] && break
         sleep 0.1
     done
-    rg -q '"reduceMotion"\s*:\s*true' "$XDG_STATE_HOME"
+    [[ $(appearance compositorReduceMotion) == true ]]
+    [[ $(config_value Effect-org.jadroos.missioncontrol ReduceMotion) == true ]]
     [[ $(appearance minimizeEffect) == '' ]]
     expect_effect squash
     [[ $(config_value Plugins squashEnabled) == true ]]
@@ -169,6 +174,7 @@ else
         done
         [[ $(appearance compositorReduceMotion) == "$reduced" ]]
         [[ $(config_value Effect-org.jadroos.minimize ReduceMotion) == "$reduced" ]]
+        [[ $(config_value Effect-org.jadroos.missioncontrol ReduceMotion) == "$reduced" ]]
         [[ $(config_value Plugins "${selected}Enabled") == true ]]
         [[ $(config_value Plugins "${other}Enabled") == false ]]
         [[ $(config_value Plugins squashEnabled) == false ]]
@@ -212,12 +218,13 @@ expected = {
     "Window Maximize": meta | page_up,
     "Window Minimize": meta | page_down,
     "Window Operations Menu": alt | f3,
-    "Overview": meta | ord("W"),
+    "JadroOS Mission Control": ctrl | 0x01000013,
     **{f"Switch to Desktop {n}": ctrl | (0x0100002F + n) for n in range(1, 5)},
     **{f"Window to Desktop {n}": ctrl | shift | (0x0100002F + n) for n in range(1, 5)},
 }
 for action, key in expected.items():
     assert bindings.get(action) == [key], (action, bindings.get(action))
+assert not bindings.get("Overview")
 assert all((alt | 0x20) not in keys for keys in bindings.values())
 with open(sys.argv[2]) as stream:
     runner = {row[0]: row[6] for row in json.load(stream)["data"][0]}
@@ -274,17 +281,25 @@ JSWORKSPACE
         active_effects | rg -qx slide || break
         sleep 0.1
     done
-    shortcut Overview
+    shortcut "JadroOS Mission Control"
     for ((attempt = 0; attempt < 30; attempt++)); do
-        active_effects | rg -qx overview && break
+        active_effects | rg -qx org.jadroos.missioncontrol && break
         sleep 0.1
     done
-    active_effects | rg -qx overview
+    active_effects | rg -qx org.jadroos.missioncontrol
     if [[ -n ${3:-} ]]; then
         "$repo/tools/screenshot-nested.sh" "$scratch" "$3"
     fi
-    shortcut Overview
-    printf 'Four workspaces in one row, switching, moving a window, and opening Overview passed.\n'
+    shortcut "JadroOS Mission Control"
+    for ((attempt = 0; attempt < 30; attempt++)); do
+        active_effects | rg -qx org.jadroos.missioncontrol || break
+        sleep 0.1
+    done
+    if active_effects | rg -qx org.jadroos.missioncontrol; then
+        printf 'Mission Control did not close.\n' >&2
+        exit 1
+    fi
+    printf 'Four workspaces in one row, switching, moving a window, and opening Mission Control passed.\n'
 fi
 if [[ -n ${4:-} ]]; then
     inject="${JADRO_DECORATION_BUILD:?Build the decoration and dev input driver first}/jadro-fake-input"
