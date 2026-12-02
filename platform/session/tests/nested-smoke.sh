@@ -43,6 +43,13 @@ if [[ $custom_minimize == 1 ]]; then
     kwriteconfig6 --file "$custom_kwinrc" --group Plugins --key squashEnabled true
     kwriteconfig6 --file "$custom_kwinrc" --group Effect-magiclamp --key AnimationDuration 725
 fi
+if [[ ${JADRO_TEST_LOGIND_FALLBACK:-0} == 1 ]]; then
+    if [[ ! -f $XDG_CONFIG_HOME/jadroos/kwinrc ]]; then
+        cp -- "$repo/platform/session/defaults/kwinrc" "$XDG_CONFIG_HOME/jadroos/kwinrc"
+    fi
+    kwriteconfig6 --file "$XDG_CONFIG_HOME/jadroos/kwinrc" --group JadroOS --key SessionControl logind
+    export XDG_SESSION_ID=jadro-test-invalid-session
+fi
 if [[ -n ${JADRO_DECORATION_BUILD:-} ]]; then
     cmake --install "$JADRO_DECORATION_BUILD" --prefix "$XDG_DATA_HOME/jadroos"
 fi
@@ -141,6 +148,9 @@ config_value() {
     kreadconfig6 --file "$profile/kwinrc" --group "$1" --key "$2" --default unset
 }
 [[ $(quickshell --path "$repo/desktop/shell/shell.qml" ipc call session state) == *'"adapter":"exit"'* ]]
+if [[ ${JADRO_TEST_LOGIND_FALLBACK:-0} == 1 ]]; then
+    rg -q 'logind controls unavailable' "$XDG_STATE_HOME/jadroos/session-startup.log"
+fi
 kde_value() {
     kreadconfig6 --file "$profile/kdeglobals" --group "$1" --key "$2" --default unset
 }

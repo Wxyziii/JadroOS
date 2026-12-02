@@ -41,8 +41,8 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T1.5 Display-manager login repair | Codex | done | PR #43 |
 | T1.6 Session defaults | Codex | done | PR #16 |
 | System menu and session controls (UI, mock and session adapters) | Claude | done | PR #44 |
-| Production colors and deploy tooling | Codex | in review | Issue #42 |
-| Production session controls | Codex | in review | Issue #45 |
+| Production colors and deploy tooling | Codex | in review | PR #46 (issue #42) |
+| Production session controls | Codex | in review | PR #46 (issue #45) |
 
 ### Phase 2: Window management
 | Ticket | Owner | Status | PR |
