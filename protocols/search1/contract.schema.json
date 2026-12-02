@@ -13,16 +13,25 @@
         "limit": { "type": "integer", "minimum": 1, "maximum": 50 }
       }
     },
+    "activation": {
+      "type": "object",
+      "required": ["actionToken", "waylandActivationToken"],
+      "additionalProperties": false,
+      "properties": {
+        "actionToken": { "$ref": "#/$defs/token" },
+        "waylandActivationToken": { "type": "string", "maxLength": 4096, "pattern": "^[^\\u0000]*$" }
+      }
+    },
     "result": {
       "type": "object",
       "required": ["id", "kind", "title", "subtitle", "icon", "actionToken"],
       "additionalProperties": false,
       "properties": {
-        "id": { "type": "string", "minLength": 1 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 512 },
         "kind": { "enum": ["application", "setting", "file"] },
-        "title": { "type": "string", "minLength": 1 },
-        "subtitle": { "type": "string" },
-        "icon": { "type": "string", "pattern": "^[A-Za-z0-9_.-]*(?![\\s\\S])" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "subtitle": { "type": "string", "maxLength": 1024 },
+        "icon": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9_.-]*(?![\\s\\S])" },
         "actionToken": { "$ref": "#/$defs/token" }
       }
     },
@@ -36,7 +45,7 @@
       }
     },
     "error": {
-      "enum": ["InvalidQuery", "NotAvailable", "Cancelled", "StaleGeneration", "InvalidToken", "Internal"]
+      "enum": ["InvalidQuery", "NotAvailable", "Cancelled", "StaleGeneration", "InvalidToken", "TargetGone", "AccessDenied", "Internal"]
     }
   }
 }

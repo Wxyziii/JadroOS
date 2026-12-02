@@ -34,7 +34,7 @@ class SearchContractTests(unittest.TestCase):
                 ("out", "generation", "u"), ("out", "results", "a(ssssss)"),
             ],
             "Cancel": [("in", "generation", "u"), ("out", "cancelled", "b")],
-            "Activate": [("in", "actionToken", "s")],
+            "Activate": [("in", "actionToken", "s"), ("in", "waylandActivationToken", "s")],
             "GetCapabilities": [("out", "fileIndexEnabled", "b")],
         })
         self.assertEqual(len(interface), len(methods))
@@ -85,6 +85,22 @@ class SearchContractTests(unittest.TestCase):
         ):
             with self.subTest(invalid=invalid):
                 self.assertFalse(validator("result").is_valid(result | invalid))
+
+    def test_activation_and_fallback_fixtures(self):
+        for case in FIXTURES["activation"]:
+            with self.subTest(case=case["name"]):
+                validator("activation").validate(case["request"])
+                self.assertNotEqual("opened" in case, "error" in case)
+                if "error" in case:
+                    validator("error").validate(case["error"])
+                else:
+                    self.assertIs(case["opened"], True)
+        for case in FIXTURES["uiFallbacks"]:
+            with self.subTest(case=case["name"]):
+                result = case["result"]
+                self.assertFalse(validator("result").is_valid(result))
+                validator("result").validate(result | {"kind": "application"})
+                self.assertIs(case["render"], False)
 
     def test_ui_transcripts(self):
         for transcript in FIXTURES["transcripts"]:

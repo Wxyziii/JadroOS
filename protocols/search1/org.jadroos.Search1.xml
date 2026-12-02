@@ -17,6 +17,7 @@
     </method>
     <method name="Activate">
       <arg name="actionToken" type="s" direction="in"/>
+      <arg name="waylandActivationToken" type="s" direction="in"/>
     </method>
     <method name="GetCapabilities">
       <arg name="fileIndexEnabled" type="b" direction="out"/>

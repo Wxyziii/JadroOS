@@ -6,7 +6,7 @@ The Spotlight UI uses the user session bus. The well-known bus name and interfac
 |---|---|---|---|
 | Search | `suu` | `ua(ssssss)` | Returns a generation and ordered results in a single asynchronous reply. |
 | Cancel | `u` | `b` | Cancels a pending search from the same sender. |
-| Activate | `s` | empty | Performs the local action identified by an opaque token. |
+| Activate | `ss` | empty | Performs the local action identified by an opaque token. |
 | GetCapabilities | empty | `b` | Reports whether opt-in file searching is enabled. |
 
 ## Requests and results
@@ -24,7 +24,7 @@ Each result is a six-string tuple in this order.
 | icon | Theme icon name, or empty to use the UI fallback. |
 | actionToken | Opaque URL-safe token scoped to the D-Bus sender and the returned generation. |
 
-Applications come from the local desktop entries visible to the user. Settings are entries in an allowlisted local settings catalog. Files are filenames from explicitly indexed roots. Display strings are plain text. The UI never interprets display strings or IDs as command lines, HTML, file paths, or URLs.
+Applications come from the local desktop entries visible to the user. Settings are entries in an allowlisted local settings catalog. Files are filenames from explicitly indexed roots. Display strings are plain text. IDs and titles are capped at 512 code points, subtitles at 1024, and icon names at 128. Search1 sends no highlight offsets. Omit unknown result kinds from the UI. The UI never interprets display strings or IDs as command lines, HTML, file paths, or URLs.
 
 Normalize query and searchable titles with Unicode NFKC, full case folding, and collapsed Unicode whitespace before matching. Rank by the first applicable tier in this order.
 
@@ -40,7 +40,7 @@ Break ties by kind (application, setting, file), normalized title, then stable I
 
 The service tracks generation per unique sender and releases state on disconnect. Clients number requests in increasing order within a bus connection, starting at 1, and reconnect before overflow. A syntactically valid request with a generation less than or equal to the last accepted value returns `StaleGeneration`. Accepting a new generation supersedes older work still pending and completes its method reply with `StaleGeneration`. Cancel returns true exactly once if it wins the race with completion or supersession. The pending Search reply then fails with `Cancelled`. Unknown, completed, or already cancelled generations return false.
 
-Results already sent can arrive after the UI has started a newer search. The UI renders only replies for its newest generation that it has not cancelled and that belong to its current service owner and search view. Close clears that view and cancels pending work. On a name owner change, discard results and tokens, refresh capabilities, and retry the visible query with a fresh generation. Missing service, loss of the bus, and activation or call timeouts use the same UI unavailable state. Empty results are a successful response.
+Results already sent can arrive after the UI has started a newer search. The UI renders only replies for its newest generation that it has not cancelled and that belong to its current service owner and search view. Close clears that view and cancels pending work. On a name owner change, discard results and tokens, refresh capabilities, and retry the visible query with a fresh generation. The backend may be D-Bus activated. Use a two-second UI deadline for Search, accounting for service activation. Cancel that generation if the deadline expires. Missing service, loss of the bus, and activation or call timeouts use the same UI unavailable state. Empty results are a successful response.
 
 Service error names use the prefix `org.jadroos.Search1.Error.`. Clients branch on the name. Diagnostic messages omit query text, file locations, and tokens.
 
@@ -51,11 +51,13 @@ Service error names use the prefix `org.jadroos.Search1.Error.`. Clients branch 
 | Cancelled | Explicit cancellation won. |
 | StaleGeneration | The generation was superseded, reused, or older than the last accepted generation. |
 | InvalidToken | Activation token is unknown, expired, used, or outside its allowed scope. |
+| TargetGone | The identified local target has disappeared. |
+| AccessDenied | The target falls outside current access or indexing permissions. |
 | Internal | Unexpected local failure. |
 
 ## Local action and privacy
 
-Activate accepts only an unpredictable token issued by the service to that sender for its latest accepted generation. Tokens are single-use, expire within 60 seconds, and are discarded on supersession, sender disconnect, or service restart. Resolve tokens to typed app, settings, or file actions and revalidate the local target and access before activation. Search1 performs no shell evaluation. Activation asks the desktop to open an eligible local target after an explicit user action.
+Activate takes an unpredictable action token issued by the service to that sender for its latest accepted generation, then an optional Wayland activation token (empty when unavailable). Tokens are single-use, expire within 60 seconds, and are discarded on supersession, sender disconnect, or service restart. Resolve tokens to typed app, settings, or file actions and revalidate the local target and access before activation. Search1 performs no shell evaluation. On success the desktop accepted the open request. The UI can dismiss Spotlight. On failure it keeps the query and displays the error. Pass a Wayland activation token obtained for that user gesture through the desktop launch API or activated application’s launch context. Treat it as opaque, with a maximum of 4096 code points. It is separate from action authorization and can only be used for that launch. The compositor decides whether to grant focus.
 
 Searching, building indexes, and resolving results use local resources. They never make network requests, including DNS, telemetry, and provider calls. Files are off by default. Index only explicitly authorized local directories and filename metadata. Skip hidden entries, known secret and cache locations, symlink escapes, remote mounts, and automount traversal. Revalidate containment and access for files at activation. Disabling indexing removes indexed file entries and invalidates their tokens. Keep raw queries, results, file paths, and action tokens out of logs. Remote providers and handoff have separate interfaces and never receive Search1 queries automatically.
 

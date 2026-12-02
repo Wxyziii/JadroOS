@@ -31,8 +31,29 @@
       "error": "InvalidQuery"
     },
     {
+      "name": "long-query",
+      "request": { "query": "long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long ", "generation": 5, "limit": 10 },
+      "error": "InvalidQuery"
+    },
+    {
+      "name": "right-to-left",
+      "fileIndexEnabled": true,
+      "request": { "query": "ملاحظات", "generation": 6, "limit": 10 },
+      "response": {
+        "generation": 6,
+        "results": [
+          { "id": "file:mock-rtl", "kind": "file", "title": "ملاحظات.txt", "subtitle": "Example Documents", "icon": "", "actionToken": "mock_file_rtl_000000001" }
+        ]
+      }
+    },
+    {
+      "name": "internal-error",
+      "request": { "query": "notes", "generation": 7, "limit": 10 },
+      "error": "Internal"
+    },
+    {
       "name": "temporarily-unavailable",
-      "request": { "query": "notes", "generation": 5, "limit": 10 },
+      "request": { "query": "notes", "generation": 8, "limit": 10 },
       "error": "NotAvailable"
     }
   ],
@@ -56,6 +77,35 @@
         { "response": { "generation": 8, "results": [] }, "show": false },
         { "response": { "generation": 9, "results": [] }, "show": true }
       ]
+    }
+  ],
+  "activation": [
+    {
+      "name": "open-local-application",
+      "request": { "actionToken": "mock_application_notes_001", "waylandActivationToken": "mock-wayland-token" },
+      "opened": true
+    },
+    {
+      "name": "expired-token",
+      "request": { "actionToken": "mock_expired_token_00001", "waylandActivationToken": "" },
+      "error": "InvalidToken"
+    },
+    {
+      "name": "target-disappeared",
+      "request": { "actionToken": "mock_removed_token_00001", "waylandActivationToken": "" },
+      "error": "TargetGone"
+    },
+    {
+      "name": "file-access-revoked",
+      "request": { "actionToken": "mock_denied_token_000001", "waylandActivationToken": "" },
+      "error": "AccessDenied"
+    }
+  ],
+  "uiFallbacks": [
+    {
+      "name": "unknown-kind",
+      "result": { "id": "future:example", "kind": "future", "title": "Example", "subtitle": "", "icon": "", "actionToken": "mock_unknown_kind_000001" },
+      "render": false
     }
   ]
 }
