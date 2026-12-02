@@ -10,6 +10,8 @@
 #include <QAction>
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QFontMetricsF>
 #include <QIcon>
 #include <QMenu>
@@ -69,8 +71,11 @@ bool Decoration::init()
         update(titleBar());
     });
     connect(settings().get(), &KDecoration3::DecorationSettings::reconfigured, this, &Decoration::updateAll);
+    // The shell reconfigures KWin after it switched blur on or off.
+    connect(settings().get(), &KDecoration3::DecorationSettings::reconfigured, this, &Decoration::checkBlur);
 
     updateAll();
+    checkBlur();
     return true;
 }
 
@@ -100,7 +105,7 @@ void Decoration::updateAll()
 void Decoration::updatePalette()
 {
     m_dark = isDark(window()->palette());
-    m_palette = paletteFor(m_dark, window()->isActive());
+    m_palette = paletteFor(m_dark, window()->isActive(), false, m_glass);
 }
 
 void Decoration::updateGeometry()
@@ -114,11 +119,32 @@ void Decoration::updateGeometry()
     setBorderRadius(KDecoration3::BorderRadius(f.cornerRadius));
     setBorderOutline(f.outline ? KDecoration3::BorderOutline(T::Size::hairline, m_palette.outline, KDecoration3::BorderRadius(f.cornerRadius))
                                : KDecoration3::BorderOutline());
-    setOpaque(isTitled() && isMaximized());
+    setOpaque(isTitled() && isMaximized() && !m_glass);
+    setBlurRegion(isTitled() && m_glass ? titleBarRegion(titleBar(), f.cornerRadius) : QRegion());
 
     if (m_buttons) {
         m_buttons->setPos(QPointF(buttonLeadingInset(), (f.titleBarHeight - buttonDiameter()) / 2));
     }
+}
+
+void Decoration::checkBlur()
+{
+    if (!isTitled())
+        return;
+    // The Effects object lives inside KWin: a blocking call from here would wait on ourselves.
+    QDBusMessage message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Effects"),
+                                                          QStringLiteral("org.kde.kwin.Effects"), QStringLiteral("isEffectLoaded"));
+    message << QStringLiteral("blur");
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *done) {
+        const QDBusPendingReply<bool> reply = *done;
+        const bool glass = reply.isValid() && reply.value();
+        done->deleteLater();
+        if (glass != m_glass) {
+            m_glass = glass;
+            updateAll();
+        }
+    });
 }
 
 void Decoration::updateShadow()

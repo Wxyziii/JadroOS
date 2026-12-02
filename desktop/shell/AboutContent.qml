@@ -21,8 +21,9 @@ FocusScope {
     Keys.onEscapePressed: closeRequested()
 
     Rectangle {
+        objectName: "background"
         anchors.fill: parent
-        color: Tokens.color.windowBackground
+        color: Tokens.blurBehind ? Tokens.material.popover : Tokens.color.windowBackground
     }
 
     Column {

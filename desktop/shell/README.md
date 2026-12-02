@@ -221,4 +221,6 @@ quickshell ipc --path desktop/shell/shell.qml call appearance reduceTransparency
 quickshell ipc --path desktop/shell/shell.qml call appearance glass   # on | off
 ```
 
-Not glass yet: window title bars, the About window, the Alt+Tab switcher and Mission Control labels. There is no refraction (bending light at the edges); that needs an own KWin effect.
+Window title bars and the About window are glass too. Reduce transparency unloads KWin's blur and reconfigures KWin, and each title bar then asks KWin whether blur runs.
+
+Not glass yet: the Alt+Tab switcher, the snap layout menu and Mission Control labels. There is no refraction (bending light at the edges); that needs an own KWin effect.

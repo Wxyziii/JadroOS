@@ -74,11 +74,15 @@ void blurAlpha(QImage &image, int radius)
 }
 } // namespace
 
-Palette paletteFor(bool dark, bool active, bool highContrast)
+Palette paletteFor(bool dark, bool active, bool highContrast, bool glass)
 {
     const T::ColorSet &c = T::colors(dark, highContrast);
     Palette p;
     p.titleBar = toQColor(c.windowBackground);
+    if (glass && !highContrast) {
+        const T::Rgba &sidebar = dark ? T::darkMaterials.sidebar : T::lightMaterials.sidebar;
+        p.titleBar = QColor(sidebar.r, sidebar.g, sidebar.b, sidebar.a);
+    }
     p.title = toQColor(active ? c.label : c.tertiaryLabel);
     p.separator = toQColor(c.separator);
     p.outline = toQColor(c.separator);
@@ -97,6 +101,13 @@ Palette paletteFor(bool dark, bool active, bool highContrast)
     p.accent = toQColor(c.accent);
     p.iconFrame = toQColor(c.secondaryLabel);
     return p;
+}
+
+QRegion titleBarRegion(const QRectF &bar, qreal radius)
+{
+    QPainterPath path;
+    path.addRoundedRect(bar.adjusted(0, 0, 0, radius), radius, radius);
+    return QRegion(path.toFillPolygon().toPolygon()).intersected(bar.toAlignedRect());
 }
 
 bool isDark(const QPalette &palette)

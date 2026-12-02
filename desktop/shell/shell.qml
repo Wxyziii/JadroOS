@@ -67,6 +67,7 @@ ShellRoot {
     // KWin's JadroOS effects follow the shell's reduce motion setting.
     CompositorSettings {
         id: compositorSettings
+        glass: !savedAppearance.reduceTransparency
         reduceMotion: savedAppearance.reduceMotion
     }
 
@@ -207,7 +208,10 @@ ShellRoot {
         title: qsTr("About %1").arg(name)
         implicitWidth: aboutContent.implicitWidth
         implicitHeight: aboutContent.implicitHeight
-        color: Tokens.color.windowBackground
+        color: "transparent"
+        BackgroundEffect.blurRegion: Region {
+            item: Tokens.blurBehind ? aboutContent : null
+        }
         visible: false
         onVisibleChanged: if (visible) aboutContent.forceActiveFocus()
 
