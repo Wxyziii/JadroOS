@@ -5,40 +5,21 @@
 
 ## Minimize to Dock (T2.4)
 
-A minimized window pours into its Dock icon in the Genie style, the reference's default, and a restored one comes back out of it.
+`org.jadroos.minimize` is JadroOS's window motion effect (JS). The owner asked for it in place of KWin's Magic Lamp.
 
 | | |
 |---|---|
-| Normally | KWin's **Magic Lamp** effect, set to `motion.duration.window` (400 ms). It warps the window into the icon rectangle the Dock publishes. The owner chose it after trying it against a plain scale (T2.4 review). A script effect can't bend a window, and KDE maintains Magic Lamp, so it keeps working across KWin updates |
-| No Dock icon | The shell's own windows, or no Dock running: Magic Lamp warps the window toward the mouse pointer |
-| Reduce motion | The shell swaps in `org.jadroos.minimize`, which cross-fades in place for 150 ms (`motion.duration.fast`). The shell also sets KDE's animation speed to instant; the fade keeps its 150 ms there |
-| KDE's animation speed | KWin runs a duration set in Magic Lamp's config as is, so the shell writes it scaled: 400 ms times the speed, 0 (off) at "instant". It rereads the speed when kdeglobals reports a change (`CompositorSettings.qml`) |
-
-### `org.jadroos.minimize`
-
-JadroOS's own effect (JS). The session runs it only while Reduce motion is on, where it cross-fades. Without Reduce motion it does the reference's **Scale** style instead: the window shrinks into its Dock icon. It's kept as a tested alternative to Magic Lamp.
-
-| | |
-|---|---|
-| Duration | 400 ms (`motion.duration.window`) for Scale, 150 ms (`motion.duration.fast`) for the cross-fade |
-| Curve | OutCubic both ways: it moves at once and settles softly. Script effects only take fixed curves, not springs |
-| Into a Dock icon | No fade: the window shrinks to fit inside the icon and, since the Dock is drawn above windows, ends up behind it |
-| One timeline | Everything a transition changes is one `animate()` call. A fade in a call of its own ran on its own timeline, ended before the move and showed the window again for the rest of the way (seen in the nested session) |
-| Interrupted | Restoring during a minimize, or the other way round, plays the running animation backwards from where it is |
-| No Dock icon | Shrinks toward the bottom center of the screen, fading out on the same timeline |
-| Overview effects | Left alone while a full-screen effect (Overview, later Mission Control) is active |
+| Minimize, restore | The window glides to its Dock icon over 400 ms (`motion.duration.window`), shrinking and fading, and comes back the same way. Without a Dock icon it goes to the bottom center of the screen |
+| Close, open | Shrinks to 92% in place and fades out over 200 ms (`motion.duration.normal`), and the reverse. The effect grabs the window so KWin's own Scale effect leaves it alone. Menus and the shell's surfaces aren't animated |
+| One timeline | Size, position and fade are one `animate()` call. A fade that ended first showed the window again for the rest of the way |
+| Interrupted | Restoring during a minimize, or the other way round, plays the running animation backwards |
+| Reduce motion | Everything is a 150 ms fade in place (`motion.duration.fast`), also at KDE's "instant" speed, which the shell sets |
+| KDE's animation speed | Scales all durations |
 
 How the pieces connect:
 
 - **Icon positions:** the Dock (`desktop/shell/BottomBar.qml`, `DockData.publishIconGeometry`) tells KWin where each window's icon is through KDE's task model (`requestPublishDelegateGeometry`), for every window of the icon's app. KWin exposes it to the effect as `window.iconGeometry`. With a Dock on several screens, KWin uses the nearest one. The Dock republishes when icons move (magnification, apps added, at most every 100 ms) and when windows come and go.
-- **Which effect:** the shell (`desktop/shell/CompositorSettings.qml`) writes the choice to `kwinrc`:
-  - `[Plugins] magiclampEnabled` and `org.jadroos.minimizeEnabled`, so it holds when KWin restarts.
-  - `[Effect-org.jadroos.minimize] ReduceMotion`.
-
-  The session sets `[Effect-magiclamp] AnimationDuration` from the design
-  token. The shell switches effects only in managed profiles. It uses
-  `kwriteconfig6` for the preference and `dbus-send` to unload competing
-  effects before reloading the chosen one. Over IPC, `appearance minimizeEffect` and `appearance compositorReduceMotion` report what KWin was last given.
+- **Which effect:** in managed profiles the shell (`desktop/shell/CompositorSettings.qml`) unloads Magic Lamp and Squash and loads this effect at startup. When Reduce motion changes it also writes the choice and `ReduceMotion` to `kwinrc`.
 
 | File | What it is |
 |---|---|
@@ -63,22 +44,21 @@ desktop/compositor/effects/tests/nested/minimize-test.sh [--dark] [output-dir]
 ```
 
 The decoration's `dev/run-nested.sh` makes `org.jadroos.minimize` available from the repo and enables Magic Lamp in its `kwinrc`. The test checks:
-- **Effects:** Magic Lamp is the minimize effect, set to the token's duration times KDE's animation speed. Reduce motion swaps in the cross-fade effect and sets the speed to instant; turning it off brings Magic Lamp back and restores the speed. At "instant" without Reduce motion, Magic Lamp is off.
+- **Effects:** only the JadroOS effect is loaded, with and without Reduce motion.
 - **Icons:** KWin's icon rectangle equals the Dock icon, for an unpinned app (test windows), a pinned app (System Settings) and two windows of one app.
-- **Movement:** with Magic Lamp, mid-way frames show less of the window and closer to its icon, and it never reappears on its way in. Clicking the Dock icon brings it back to its exact place.
+- **Movement:** mid-way frames show the window smaller and closer to its icon, and it never reappears on its way in. Clicking the Dock icon brings it back to its exact place.
 - **Interrupted minimize:** the window turns around without disappearing or jumping.
-- **No Dock icon:** the shell's About window warps toward the pointer and hides.
+- **No Dock icon:** the shell's About window goes to the bottom center and hides.
+- **Close:** the window shrinks slightly in place, then is gone.
 - **Reduce motion:** the window fades in place.
 
-The Scale style of `org.jadroos.minimize` is covered by the unit tests only.
+It slows animations 20× by default so screenshots catch them mid-way. Set `JADRO_TEST_ANIMATION_FACTOR` for a shorter or longer capture run. That's KDE's animation speed. In the nested session KWin only paints, and so only advances animations, when a frame is asked for, which a hidden nested window rarely gets. So the test screenshots until it sees the state it's looking for instead of waiting on the clock. Real speed can only be judged in the real session.
 
-It slows animations 20× by default so screenshots catch them mid-way. Set `JADRO_TEST_ANIMATION_FACTOR` for a shorter or longer capture run. That's KDE's animation speed, which the shell turns into Magic Lamp's duration setting. In the nested session KWin only paints, and so only advances animations, when a frame is asked for, which a hidden nested window rarely gets. So the test screenshots until it sees the state it's looking for instead of waiting on the clock. Real speed can only be judged in the real session.
-
-Not covered: several monitors (KWin picks the nearest Dock), fractional scaling, the Dock auto-hiding (not built yet).
+Not covered: several monitors (KWin picks the nearest Dock), fractional scaling.
 
 The [production session](../../../platform/session/README.md#minimize-to-dock-and-existing-profiles) supplies the defaults and migration:
 - **Installs** the package as `kwin/effects/org.jadroos.minimize`.
-- **Sets the defaults:** `[Plugins] magiclampEnabled=true`, `org.jadroos.minimizeEnabled=false`, `squashEnabled=false`, and `[Effect-magiclamp] AnimationDuration=400`. The shell keeps these in line with its Reduce motion setting.
+- **Defaults:** still name Magic Lamp until the session is updated (Codex); the shell replaces it at login.
 - **Runs** the unit tests in CI.
 
 ## Mission Control (T2.5)

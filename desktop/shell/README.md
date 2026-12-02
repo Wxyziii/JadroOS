@@ -135,6 +135,8 @@ qs ipc --path desktop/shell/shell.qml call menubar openSystem
 
 ## Dock (T1.3)
 
+**Hiding.** While a full screen or zoomed (green button) window is on a screen, its Dock slides away and gives up its space (`DockVisibility.qml`). Resting the pointer at the bottom edge, or `dock focus`, brings it back over the window. It looks at any such window on the current space, not only the focused one, so dialogs and menus don't make the window jump.
+
 **Pinned apps** come from `defaults/dock.json` (desktop file ids, left to right). The user's own list overrides it:
 
 - It lives in Quickshell's state directory as `dock.json`.

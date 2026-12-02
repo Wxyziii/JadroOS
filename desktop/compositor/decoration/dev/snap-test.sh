@@ -120,6 +120,9 @@ reset Notes
 inj move 980 740 sleep 300
 shot 00-before
 wa=$(area Notes)
+# A maximized window hides the Dock and takes its space too.
+read -r wax way waw _ <<<"$wa"
+full="$wax $way $waw $((768 - way))"
 
 # 1. Hovering the green light opens the layout popup (below and right of the button).
 inj move "$GREEN_X" "$GREEN_Y" sleep 1100
@@ -138,6 +141,7 @@ for i in "${!names[@]}"; do
     [[ $i == 3 ]] && shot 02-after-quarter
     got=$(geometry Notes)
     want=$(expect "$wa" ${cells[$i]})
+    [[ ${names[$i]} != Fill ]] || want=$full
     check "popup: ${names[$i]}" $([[ $(near "$got" "$want") == 1 ]]; echo $?) "got $got, want $want"
 done
 # Fill toggles: choosing it on a filled window restores it.
@@ -149,7 +153,7 @@ check "popup: Fill twice restores" $([[ $(geometry Notes) == "300 200 440 300" ]
 # 3. A plain click still zooms (and doesn't open the popup); clicking again restores.
 reset Notes
 inj move "$GREEN_X" "$GREEN_Y" sleep 150 click sleep 700 move 980 740 sleep 300
-check "clicking the green button still maximizes" $([[ $(near "$(geometry Notes)" "$wa") == 1 ]]; echo $?) "$(geometry Notes)"
+check "clicking the green button still maximizes" $([[ $(near "$(geometry Notes)" "$full") == 1 ]]; echo $?) "$(geometry Notes)"
 reset Notes
 
 # 4. No popup on an inactive window (its layouts act on the active window).
