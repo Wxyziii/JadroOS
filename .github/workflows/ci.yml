@@ -69,6 +69,10 @@ jobs:
         run: |
           runuser -u nobody -- bash platform/session/tests/install-system.sh
           runuser -u nobody -- bash platform/session/tests/startup-failure.sh
+      - name: Test nested smoke cleanup isolation
+        run: |
+          runuser -u nobody -- timeout 30s bash platform/session/tests/nested-smoke.sh --test-cleanup
+          runuser -u nobody -- timeout 30s bash platform/session/tests/nested-smoke.sh --test-cleanup-missing-stub
 
   decoration:
     runs-on: ubuntu-latest
