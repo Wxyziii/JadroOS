@@ -1,0 +1,61 @@
+{
+  "queries": [
+    {
+      "name": "application-first",
+      "fileIndexEnabled": true,
+      "request": { "query": "notes", "generation": 1, "limit": 5 },
+      "response": {
+        "generation": 1,
+        "results": [
+          { "id": "app:org.example.Notes.desktop", "kind": "application", "title": "Notes", "subtitle": "Take notes", "icon": "accessories-text-editor", "actionToken": "mock_application_notes_001" },
+          { "id": "setting:notes", "kind": "setting", "title": "Notes", "subtitle": "Application settings", "icon": "preferences-system", "actionToken": "mock_setting_notes_000001" },
+          { "id": "file:mock-notes-plan", "kind": "file", "title": "Notes Plan.txt", "subtitle": "Example Documents", "icon": "text-plain", "actionToken": "mock_file_notes_plan_0001" }
+        ]
+      }
+    },
+    {
+      "name": "file-index-disabled",
+      "fileIndexEnabled": false,
+      "request": { "query": "plan", "generation": 2, "limit": 10 },
+      "response": { "generation": 2, "results": [] }
+    },
+    {
+      "name": "blank-query",
+      "fileIndexEnabled": false,
+      "request": { "query": " ", "generation": 3, "limit": 10 },
+      "response": { "generation": 3, "results": [] }
+    },
+    {
+      "name": "invalid-limit",
+      "request": { "query": "notes", "generation": 4, "limit": 0 },
+      "error": "InvalidQuery"
+    },
+    {
+      "name": "temporarily-unavailable",
+      "request": { "query": "notes", "generation": 5, "limit": 10 },
+      "error": "NotAvailable"
+    }
+  ],
+  "transcripts": [
+    {
+      "name": "supersede-then-cancel",
+      "events": [
+        { "send": { "query": "no", "generation": 6, "limit": 10 } },
+        { "send": { "query": "notes", "generation": 7, "limit": 10 } },
+        { "generation": 6, "error": "StaleGeneration", "show": false },
+        { "cancel": 7, "cancelled": true },
+        { "generation": 7, "error": "Cancelled", "show": false },
+        { "cancel": 7, "cancelled": false }
+      ]
+    },
+    {
+      "name": "late-reply",
+      "events": [
+        { "send": { "query": "notes", "generation": 8, "limit": 10 } },
+        { "send": { "query": "term", "generation": 9, "limit": 10 } },
+        { "response": { "generation": 8, "results": [] }, "show": false },
+        { "response": { "generation": 9, "results": [] }, "show": true }
+      ]
+    }
+  ]
+}
