@@ -386,7 +386,9 @@ JSOUTLINE
     printf 'JadroOS session loaded its switcher and outline QML without reported errors.\n'
 fi
 
-WAYLAND_DISPLAY="$scratch/wayland" quickshell kill --path "$repo/desktop/shell/shell.qml"
+quickshell --path "$repo/desktop/shell/shell.qml" ipc call session request logout >/dev/null
+[[ $(quickshell --path "$repo/desktop/shell/shell.qml" ipc call session state) == *'"phase":"confirming"'* ]]
+quickshell --path "$repo/desktop/shell/shell.qml" ipc call session confirm >/dev/null
 wait "$launcher"
 launcher=
 rg -Fxq -- "--user stop $units" "$scratch/services"
