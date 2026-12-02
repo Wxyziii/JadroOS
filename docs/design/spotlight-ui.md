@@ -1,18 +1,18 @@
 # Spotlight UI design (for T3.3)
 
-**Status: proposal.** Nothing here is built. T3.3 starts after the search contract (T3.1) is approved. The product rules are in the [Spotlight specification](spotlight.md); this page says how the UI follows them. Visual reference: the Spotlight entries in [references](references.md).
+**Status: look and shortcut chosen by the owner; the rest is a proposal.** Nothing here is built. T3.3 starts after the search contract (T3.1) is approved. The product rules are in the [Spotlight specification](spotlight.md); this page says how the UI follows them. Visual reference: the Spotlight entries in [references](references.md).
 
 The pictures are static concepts with sample data, made by [render.sh](spotlight-concepts/render.sh). They are not screenshots of a working feature. They have no shadow or blur.
 
 ## Look
 
-**Recommended: one panel.** The search field, tabs and results share one surface, so the eye moves straight down.
+**Chosen: one panel.** The search field, tabs and results share one surface, so the eye moves straight down.
 
 | Light | Dark |
 |---|---|
 | ![One panel, light](spotlight-concepts/results-light.png) | ![One panel, dark](spotlight-concepts/results-dark.png) |
 
-**Alternative: separate pieces.** Lighter, but the gaps show windows behind, which is harder to read without blur.
+**Not chosen: separate pieces.** Lighter, but the gaps show windows behind, which is harder to read without blur.
 
 ![Separate pieces](spotlight-concepts/split-light.png)
 
@@ -108,7 +108,7 @@ Timing to measure: from Alt+Space to first paint (p95 under 100 ms), and from ke
 12. **Lifecycle:** D-Bus activation, time limit, and how the UI learns that the service came back.
 13. **Fixtures:** success, empty, every error, stale, unknown kind, very long and right-to-left text.
 
-## For the owner to decide
+## Owner decisions (2026-12-02)
 
-1. One panel (recommended) or separate pieces?
-2. Alt+Space as the shortcut (recommended)?
+1. One panel.
+2. Alt+Space opens Spotlight.
