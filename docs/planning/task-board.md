@@ -12,7 +12,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | Who | Next ticket(s) | Notes |
 |---|---|---|
 | Owner | Phase 1 login acceptance | Start JadroOS from the dev VM login screen, then verify the stock Plasma fallback |
-| Codex | T2.5 production session and CI | T3.1 follows the Phase 1 exit gate |
+| Codex | T1.5 display-manager login repair | T3.1 follows the Phase 1 exit gate |
 | Claude | T2.5 cross-review | Review Mission Control session and CI integration |
 
 ## Status
@@ -38,6 +38,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T1.4 Window decoration | Claude | done | PR #11 |
 | T1.4 CI integration follow-up | Codex | done | PRs #12 and #14 |
 | T1.5 JadroOS session | Codex | done | PR #10 |
+| T1.5 Display-manager login repair | Codex | in review | PR #43 |
 | T1.6 Session defaults | Codex | done | PR #16 |
 
 ### Phase 2: Window management
@@ -48,7 +49,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T2.3 Snap layout popup | Claude | done | PR #24 |
 | T2.4 Minimize-to-Dock | Claude | done | PR #31, PR #33 |
 | T2.5 Mission Control | Claude | done | PR #36 |
-| T2.5 Production session and CI | Codex | in review | PR #38 (issue #35) |
+| T2.5 Production session and CI | Codex | done | PR #38 (issue #35) |
 | T2.6 Workspace defaults + regression checklist | Codex | done | PR #20 |
 
 ### Phase 3: Spotlight + AI handoff

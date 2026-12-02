@@ -143,17 +143,7 @@ Install a root-owned copy of the runtime files for the system-wide login entry.
 Use the same checkout to update the launcher and QML together.
 
 ```bash
-sudo install -d -m 0755 /usr/local/share/jadroos/desktop/compositor/{tabbox,outline,effects} \
-    /usr/local/share/jadroos/platform/session/defaults /usr/local/bin
-sudo cp -R --no-preserve=ownership,mode desktop/shell desktop/design-system /usr/local/share/jadroos/desktop/
-sudo cp -R --no-preserve=ownership,mode desktop/compositor/tabbox/org.jadroos.switcher /usr/local/share/jadroos/desktop/compositor/tabbox/
-sudo install -m 0644 desktop/compositor/outline/{outline.qml,OutlineView.qml} /usr/local/share/jadroos/desktop/compositor/outline/
-sudo cp -R --no-preserve=ownership,mode desktop/compositor/effects/org.jadroos.{minimize,missioncontrol} \
-    /usr/local/share/jadroos/desktop/compositor/effects/
-sudo install -m 0755 platform/session/{jadro-session,install-defaults} /usr/local/share/jadroos/platform/session/
-sudo install -m 0644 platform/session/defaults/{kwinrc,kglobalshortcutsrc} /usr/local/share/jadroos/platform/session/defaults/
-sudo ln -sfn /usr/local/share/jadroos/platform/session/jadro-session /usr/local/bin/jadro-session
-sudo install -Dm0644 platform/session/jadroos.desktop /usr/share/wayland-sessions/jadroos.desktop
+sudo ./platform/session/install-system
 ```
 
 As the desktop user, build and install the traffic-light decoration into the
@@ -171,6 +161,37 @@ The launcher adds that plugin directory to the JadroOS process environment.
 KWin can use Breeze if the custom module is unavailable, for example before
 the user installs it or after an incompatible KWin update. Rebuild the module
 against the installed KDecoration3 version after ABI changes.
+
+The installer sets runtime directories to mode 0755, data files to
+0644, and launchers to 0755. Run it again from the updated checkout to
+refresh the files or repair a previous installation with private modes.
+It updates only the JadroOS runtime and login entry.
+
+### Troubleshoot a login that returns to a dim greeter
+
+Pick the actual display-manager unit and check the previous boot if you
+rebooted after the failed login.
+
+```bash
+manager=$(systemctl show display-manager -p Id --value)
+journalctl -b -u "$manager" --no-pager -n 80
+cat "${XDG_STATE_HOME:-$HOME/.local/state}/jadroos/session-startup.log"
+namei -l /usr/local/share/jadroos/desktop/shell/shell.qml
+```
+
+Plasma Login Manager uses `plasmalogin.service` and
+`~/.local/share/plasmalogin/wayland-session.log`. A later login can
+replace that session log. The launcher records phase transitions and
+failures in the private startup log above. It bounds profile installation,
+service startup and initial compositor/shell readiness. A previous
+installation made with a private umask can leave root-owned runtime
+directories at mode 0700. In that case authentication can succeed and
+the session still exits before KWin starts. Re-run the system installer.
+
+If the greeter is stuck, switch to a text console with Ctrl+Alt+F3 and
+sign in. Use `loginctl list-sessions` and inspect the logs before
+terminating anything. End only the failed JadroOS session if it still
+exists. The Plasma session remains available from the session picker.
 
 ### Phase 1 display-manager acceptance
 
