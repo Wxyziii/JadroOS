@@ -39,6 +39,7 @@ if [[ $custom_minimize == 1 ]]; then
     custom_kwinrc="$XDG_CONFIG_HOME/jadroos/kwinrc"
     cp -- "$repo/platform/session/defaults/kwinrc" "$custom_kwinrc"
     kwriteconfig6 --file "$custom_kwinrc" --group JadroOS --key ManageMinimizeEffect false
+    kwriteconfig6 --file "$custom_kwinrc" --group Plugins --key org.jadroos.minimizeEnabled false
     kwriteconfig6 --file "$custom_kwinrc" --group Plugins --key magiclampEnabled false
     kwriteconfig6 --file "$custom_kwinrc" --group Plugins --key squashEnabled true
     kwriteconfig6 --file "$custom_kwinrc" --group Effect-magiclamp --key AnimationDuration 725

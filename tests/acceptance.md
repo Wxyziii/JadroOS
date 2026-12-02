@@ -34,7 +34,12 @@ No installed JadroOS Quickshell or session data directory remained. Logind
 still listed session 6 as closing with only the PAM-started KDE Wallet
 process. Plasma ran in active session 8. The available checksum baseline
 predates the current deployment so it cannot establish byte-identical
-fallback settings. Real power actions were not executed.
+fallback settings. The deployment receipt verified managed runtime files,
+the launcher link, and the per-user decoration against `2373e02`.
+The JadroOS KDE PolicyKit agent reached “Listener online”. Its host-portal
+registration logged an error, and the agent stopped when KWin's Wayland
+connection closed. Leave interactive PolicyKit validation open.
+Real power actions were not executed.
 
 ## Phase 2: Window management
 - [ ] Alt+Tab: individual windows in MRU order, Shift reverses, Escape cancels and restores focus, no key-grab leaks (UX-02)

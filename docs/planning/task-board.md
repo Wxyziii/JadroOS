@@ -51,7 +51,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T2.2 Snap KWin script | Codex | done | PR #19 |
 | T2.3 Snap layout popup | Claude | done | PR #24 |
 | T2.4 Minimize-to-Dock | Claude | done | PRs #31 and #47 |
-| T2.4 production window motion defaults | Codex | in review | Issue #48 |
+| T2.4 production window motion defaults | Codex | in review | PR #50, issue #48 |
 | T2.5 Mission Control | Claude | done | PR #36 |
 | T2.5 Production session and CI | Codex | done | PR #38 (issue #35) |
 | T2.6 Workspace defaults + regression checklist | Codex | done | PR #20 |
