@@ -53,6 +53,23 @@ private Q_SLOTS:
         QCOMPARE(paletteFor(true, false).title, q(T::darkColors.tertiaryLabel));
     }
 
+    void glassTitleBar()
+    {
+        for (bool dark : {false, true}) {
+            QCOMPARE(paletteFor(dark, true).titleBar.alpha(), 255);
+            QVERIFY(paletteFor(dark, true, false, true).titleBar.alpha() < 255);
+            QCOMPARE(paletteFor(dark, true, true, true).titleBar.alpha(), 255); // high contrast wins
+            QCOMPARE(paletteFor(dark, true, false, true).title, paletteFor(dark, true).title);
+        }
+        const QRegion region = titleBarRegion(QRectF(0, 0, 200, 28), 16);
+        QVERIFY(!region.contains(QPoint(0, 0))); // rounded top corners
+        QVERIFY(!region.contains(QPoint(199, 0)));
+        QVERIFY(region.contains(QPoint(100, 0)));
+        QVERIFY(region.contains(QPoint(0, 27)));
+        QCOMPARE(region.boundingRect().height(), 28);
+        QVERIFY(titleBarRegion(QRectF(0, 0, 200, 28), 0).contains(QPoint(0, 0))); // maximized
+    }
+
     void highContrastPalette()
     {
         QCOMPARE(paletteFor(false, true, true).title, q(T::lightHighContrastColors.label));

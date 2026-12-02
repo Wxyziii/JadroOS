@@ -113,13 +113,11 @@ FocusScope {
     Keys.onLeftPressed: moveRequested(-1)
     Keys.onRightPressed: moveRequested(1)
 
-    Rectangle {
+    GlassSurface {
         id: background
         anchors.fill: parent
         radius: Tokens.radius.medium
         color: Tokens.material.popover
-        border.width: Tokens.size.hairline
-        border.color: Tokens.color.separator
     }
 
     Column {

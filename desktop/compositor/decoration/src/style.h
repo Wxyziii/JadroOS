@@ -2,6 +2,7 @@
 // unit-tested. Every color and size comes from the design tokens (tokens.h).
 #pragma once
 
+#include <QRegion>
 #include <QColor>
 #include <QFont>
 #include <QImage>
@@ -37,7 +38,11 @@ struct Palette {
     QColor iconFrame; // layout icons: the screen outline
 };
 
-Palette paletteFor(bool dark, bool active, bool highContrast = false);
+// glass: the compositor blurs what is behind the title bar, so it is drawn translucent.
+Palette paletteFor(bool dark, bool active, bool highContrast = false, bool glass = false);
+
+// The title bar's area with rounded top corners, for the compositor's blur.
+QRegion titleBarRegion(const QRectF &bar, qreal radius);
 
 // Decide light/dark from the window's color scheme (the decoration follows the app's scheme).
 bool isDark(const QPalette &palette);

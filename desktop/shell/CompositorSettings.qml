@@ -40,6 +40,38 @@ Item {
     // The development launcher uses its own managed defaults.
     readonly property bool manageMinimize: Quickshell.env("JADRO_MANAGE_MINIMIZE_EFFECT") !== "false"
 
+    // KWin's blur runs, so surfaces can be glass. The session's defaults leave blur off, so the
+    // shell loads it at every start; it asks KWin whether that worked.
+    property bool blurLoaded: false
+    // Reduce transparency turns the effect itself off, so title bars (drawn inside KWin, which
+    // ask whether blur runs when KWin is reconfigured) and the shell always agree.
+    property bool glass: true
+    onGlassChanged: {
+        if (ready)
+            switchBlur()
+    }
+    function switchBlur() {
+        // A change while switching is applied when the current run finishes.
+        if (blurLoader.running)
+            return
+        blurLoader.wanted = glass
+        blurLoader.running = true
+    }
+    Process {
+        id: blurLoader
+        property bool wanted: true
+        command: ["sh", "-c", "c='dbus-send --session --print-reply --dest=org.kde.KWin'; e=org.kde.kwin.Effects; "
+            + "$c /Effects $e." + (wanted ? "loadEffect" : "unloadEffect") + " string:blur >/dev/null; "
+            + "$c /Effects $e.isEffectLoaded string:blur; $c /KWin org.kde.KWin.reconfigure >/dev/null"]
+        onExited: {
+            if (wanted !== settings.glass)
+                Qt.callLater(settings.switchBlur)
+        }
+        stdout: StdioCollector {
+            onStreamFinished: settings.blurLoaded = text.includes("boolean true")
+        }
+    }
+
     property bool ready: false
     onReduceMotionChanged: {
         if (ready)
@@ -47,6 +79,7 @@ Item {
     }
     Component.onCompleted: {
         ready = true
+        switchBlur()
         apply(false)
     }
 

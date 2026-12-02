@@ -68,6 +68,11 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T3.6 Calculator / units | Claude | todo | |
 | T3.7 Search integration | Codex | todo | |
 
+### Phase 4 work started early
+| Ticket | Owner | Status | PR |
+|---|---|---|---|
+| T4.6 Glass: shell surfaces (blur, tint, rim), requested by the owner 2026-12-02 | Claude | in review | |
+
 ### Phases 4–9
 Not started. Rows are added here when the phase before them passes its exit gate. Until then, the ticket list lives only in the [roadmap](roadmap.md).
 

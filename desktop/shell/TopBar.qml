@@ -43,6 +43,9 @@ PanelWindow { // qmllint disable uncreatable-type
     WlrLayershell.keyboardFocus: keyboardActive || menuOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     // Windows (and maximized windows) stay below the bar.
     exclusiveZone: implicitHeight
+    BackgroundEffect.blurRegion: Region {
+        item: Tokens.blurBehind ? topBar.contentItem : null
+    }
 
     function focusMenuBar() {
         keyboardActive = true
@@ -182,6 +185,10 @@ PanelWindow { // qmllint disable uncreatable-type
         implicitHeight: panel.implicitHeight
         color: "transparent"
         visible: false
+        BackgroundEffect.blurRegion: Region {
+            item: Tokens.blurBehind ? panel : null
+            radius: Tokens.radius.medium
+        }
         onVisibleChanged: {
             if (!visible && surface.openMenu !== -1) {
                 // Closed from outside (click elsewhere): tidy up.

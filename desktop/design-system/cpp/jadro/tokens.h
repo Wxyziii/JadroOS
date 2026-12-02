@@ -38,6 +38,9 @@ struct ColorSet {
     Rgba trafficInactive;
     Rgba trafficGlyph;
     Rgba shadow;
+    Rgba glassRim;
+    Rgba glassSheen;
+    Rgba glassOutline;
     Rgba wallpaperBase;
     Rgba wallpaperDeep;
     Rgba wallpaperGlowWarm;
@@ -70,6 +73,9 @@ inline constexpr ColorSet lightColors{
     {0, 0, 0, 46}, // trafficInactive
     {0, 0, 0, 153}, // trafficGlyph
     {0, 0, 0, 64}, // shadow
+    {255, 255, 255, 217}, // glassRim
+    {255, 255, 255, 51}, // glassSheen
+    {0, 0, 0, 36}, // glassOutline
     {220, 230, 242, 255}, // wallpaperBase
     {157, 184, 220, 255}, // wallpaperDeep
     {246, 201, 168, 255}, // wallpaperGlowWarm
@@ -101,6 +107,9 @@ inline constexpr ColorSet darkColors{
     {255, 255, 255, 46}, // trafficInactive
     {0, 0, 0, 153}, // trafficGlyph
     {0, 0, 0, 128}, // shadow
+    {255, 255, 255, 89}, // glassRim
+    {255, 255, 255, 20}, // glassSheen
+    {0, 0, 0, 115}, // glassOutline
     {14, 20, 36, 255}, // wallpaperBase
     {27, 37, 71, 255}, // wallpaperDeep
     {106, 58, 92, 255}, // wallpaperGlowWarm
@@ -132,6 +141,9 @@ inline constexpr ColorSet lightHighContrastColors{
     {0, 0, 0, 46}, // trafficInactive
     {0, 0, 0, 153}, // trafficGlyph
     {0, 0, 0, 64}, // shadow
+    {255, 255, 255, 217}, // glassRim
+    {255, 255, 255, 51}, // glassSheen
+    {0, 0, 0, 36}, // glassOutline
     {220, 230, 242, 255}, // wallpaperBase
     {157, 184, 220, 255}, // wallpaperDeep
     {246, 201, 168, 255}, // wallpaperGlowWarm
@@ -163,6 +175,9 @@ inline constexpr ColorSet darkHighContrastColors{
     {255, 255, 255, 46}, // trafficInactive
     {0, 0, 0, 153}, // trafficGlyph
     {0, 0, 0, 128}, // shadow
+    {255, 255, 255, 89}, // glassRim
+    {255, 255, 255, 20}, // glassSheen
+    {0, 0, 0, 115}, // glassOutline
     {14, 20, 36, 255}, // wallpaperBase
     {27, 37, 71, 255}, // wallpaperDeep
     {106, 58, 92, 255}, // wallpaperGlowWarm

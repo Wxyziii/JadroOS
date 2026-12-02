@@ -28,6 +28,7 @@ ShellRoot {
         id: savedAppearance
         property string mode: "auto"
         property bool reduceMotion: false
+        property bool reduceTransparency: false
     }
 
     Appearance {
@@ -45,6 +46,17 @@ ShellRoot {
         property: "reduceMotion"
         value: savedAppearance.reduceMotion
     }
+    Binding {
+        target: Tokens
+        property: "reduceTransparency"
+        value: savedAppearance.reduceTransparency
+    }
+    // Glass needs KWin's blur; until it runs (or if it can't) surfaces stay solid.
+    Binding {
+        target: Tokens
+        property: "blurBehind"
+        value: compositorSettings.blurLoaded && !savedAppearance.reduceTransparency
+    }
 
     // An explicit light or dark choice is applied to the whole system (KDE color scheme).
     SystemColorScheme {
@@ -55,6 +67,7 @@ ShellRoot {
     // KWin's JadroOS effects follow the shell's reduce motion setting.
     CompositorSettings {
         id: compositorSettings
+        glass: !savedAppearance.reduceTransparency
         reduceMotion: savedAppearance.reduceMotion
     }
 
@@ -120,6 +133,10 @@ ShellRoot {
         WlrLayershell.namespace: "jadro-session-dialog"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        BackgroundEffect.blurRegion: Region {
+            item: Tokens.blurBehind ? sessionDialog : null
+            radius: Tokens.radius.large
+        }
         onVisibleChanged: {
             if (visible)
                 sessionDialog.arm()
@@ -191,7 +208,10 @@ ShellRoot {
         title: qsTr("About %1").arg(name)
         implicitWidth: aboutContent.implicitWidth
         implicitHeight: aboutContent.implicitHeight
-        color: Tokens.color.windowBackground
+        color: "transparent"
+        BackgroundEffect.blurRegion: Region {
+            item: Tokens.blurBehind ? aboutContent : null
+        }
         visible: false
         onVisibleChanged: if (visible) aboutContent.forceActiveFocus()
 
@@ -341,6 +361,15 @@ ShellRoot {
         function reduceMotion(on: bool): string {
             savedAppearance.reduceMotion = on
             return on ? "reduce motion on" : "reduce motion off"
+        }
+        // Reduce transparency: solid surfaces instead of glass (saved with the appearance).
+        function reduceTransparency(on: bool): string {
+            savedAppearance.reduceTransparency = on
+            return on ? "reduce transparency on" : "reduce transparency off"
+        }
+        // Whether surfaces are glass right now.
+        function glass(): string {
+            return Tokens.blurBehind ? "on" : "off"
         }
         // The reduce motion value KWin's effects were last given ("" before the first).
         function compositorReduceMotion(): string {

@@ -29,6 +29,7 @@ SCHEMES = (("JadroOSLight", "JadroOS Light", False), ("JadroOSDark", "JadroOS Da
 
 VARIANTS = ("light", "dark", "lightHighContrast", "darkHighContrast")
 # Materials drawn over windows (menus, labels, captions): opaque unless the compositor blurs.
+MATERIAL_VARIANTS = ("light", "dark", "lightGlass", "darkGlass")
 FLOATING_MATERIALS = ("popover",)
 HEX_RE = re.compile(r"^#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$")
 NAME_RE = re.compile(r"^[a-z][A-Za-z0-9]*$")
@@ -107,7 +108,7 @@ def validate(tokens: dict) -> None:
             _require(isinstance(variants, dict), f"{where}: must be an object")
             for required in ("light", "dark"):
                 _require(required in variants, f"{where}: missing '{required}'")
-            allowed = VARIANTS if group == "color" else ("light", "dark")
+            allowed = VARIANTS if group == "color" else MATERIAL_VARIANTS
             for variant, value in variants.items():
                 _require(variant in allowed, f"{where}: unknown variant '{variant}'")
                 _check_hex(value, f"{where}.{variant}")
@@ -192,8 +193,8 @@ def generate(tokens: dict) -> str:
     w("    property bool highContrast: false")
     w("    property bool reduceMotion: false")
     w("    property bool reduceTransparency: false")
-    w("    // Whether the compositor blurs what is behind translucent surfaces. The JadroOS session")
-    w("    // turns KWin's blur off (T1.6), so it stays false there and floating materials are opaque.")
+    w("    // Whether the compositor blurs what is behind translucent surfaces. The shell")
+    w("    // sets it once KWin's blur runs; without blur, floating materials are opaque.")
     w("    property bool blurBehind: false")
     w("")
     w("    // Fonts")
@@ -290,8 +291,11 @@ def generate(tokens: dict) -> str:
             cond = "root.reduceTransparency || root.highContrast"
             if name in FLOATING_MATERIALS:
                 cond += " || !root.blurBehind"
-            w(f"        {name}: ({cond}) ? "
-              f"{qml_color(variants[base], opaque=True)} : {qml_color(variants[base])}")
+            clear = qml_color(variants[base])
+            glass = variants.get(base + "Glass")
+            if glass:
+                clear = f"root.blurBehind ? {qml_color(glass)} : {clear}"
+            w(f"        {name}: ({cond}) ? {qml_color(variants[base], opaque=True)} : {clear}")
         w("    }")
     w("}")
     return "\n".join(out) + "\n"

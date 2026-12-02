@@ -45,6 +45,8 @@ private:
     void updatePalette();
     void updateGeometry();
     void updateShadow();
+    // Glass while KWin's blur effect runs (the shell loads or unloads it).
+    void checkBlur();
     void setButtonsHovered(bool hovered);
     // Snap layout popup on the green button (T2.3).
     void zoomHoverChanged(bool hovered);
@@ -57,6 +59,7 @@ private:
     KDecoration3::DecorationButtonGroup *m_buttons = nullptr;
     Palette m_palette;
     bool m_dark = false;
+    bool m_glass = false;
     bool m_buttonsHovered = false;
     KDecoration3::DecorationButton *m_zoomButton = nullptr;
     QTimer m_snapTimer;
