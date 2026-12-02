@@ -263,6 +263,16 @@ Install the KWin script per user before starting the session.
 
 ## Nested smoke check
 
+The harness runs with its own runtime directory and D-Bus daemon. It waits
+for the launcher to finish cleanup before removing its service command
+stubs. Run these headless regression cases to exercise early abort and the
+failure to find a stub.
+
+```bash
+bash platform/session/tests/nested-smoke.sh --test-cleanup
+bash platform/session/tests/nested-smoke.sh --test-cleanup-missing-stub
+```
+
 Run from an existing Wayland desktop in the dev VM.
 
 ```bash

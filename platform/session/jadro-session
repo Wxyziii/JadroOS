@@ -35,14 +35,14 @@ if [[ ${1:-} == --desktop ]]; then
     log "Starting session services."
     # Only stop units that this session needed to start.
     for unit in "${session_units[@]}"; do
-        if ! timeout 5s systemctl --user is-active --quiet "$unit"; then
+        if ! timeout 5s "$JADRO_SYSTEMCTL" --user is-active --quiet "$unit"; then
             printf '%s\n' "$unit" >> "$JADRO_SESSION_DATA/started-units"
         fi
     done
     touch "$JADRO_SESSION_DATA/activation"
-    timeout 5s dbus-update-activation-environment --systemd "${activation_vars[@]}" ||
+    timeout 5s "$JADRO_UPDATE_ACTIVATION_ENV" --systemd "${activation_vars[@]}" ||
         fail "Could not publish the session display to user services."
-    timeout 20s systemctl --user start "${session_units[@]}" ||
+    timeout 20s "$JADRO_SYSTEMCTL" --user start "${session_units[@]}" ||
         fail "User services did not start within 20 seconds. Check journalctl --user -b."
     # An absent marker denotes a user-managed minimize selection.
     JADRO_MANAGE_MINIMIZE_EFFECT=false
@@ -56,7 +56,7 @@ if [[ ${1:-} == --desktop ]]; then
         if [[ -n ${XDG_SESSION_ID:-} && $real_session == "$XDG_SESSION_ID" ]] &&
             [[ $(timeout 5s loginctl show-session "$real_session" -p Active --value) == yes ]] &&
             [[ $(timeout 5s loginctl show-session "$real_session" -p Type --value) == wayland ]] &&
-            timeout 5s systemctl --user is-active --quiet plasma-polkit-agent.service &&
+            timeout 5s "$JADRO_SYSTEMCTL" --user is-active --quiet plasma-polkit-agent.service &&
             timeout 5s busctl --system --timeout=3s status org.freedesktop.login1 >/dev/null; then
             JADRO_SESSION_CONTROL=logind
         else
@@ -109,6 +109,10 @@ fi
 for dependency in kwin_wayland Xwayland quickshell dbus-update-activation-environment busctl loginctl systemctl kreadconfig6 kwriteconfig6 dbus-send plasma-apply-colorscheme flock; do
     command -v "$dependency" >/dev/null || fail "Missing $dependency. See platform/session/README.md."
 done
+# Keep using the same executables through teardown, even if a PATH entry disappears.
+JADRO_SYSTEMCTL=$(realpath -s -- "$(type -P systemctl)")
+JADRO_UPDATE_ACTIVATION_ENV=$(realpath -s -- "$(type -P dbus-update-activation-environment)")
+export JADRO_SYSTEMCTL JADRO_UPDATE_ACTIVATION_ENV
 owner=$(busctl --user --timeout=5s call org.freedesktop.DBus /org/freedesktop/DBus \
     org.freedesktop.DBus NameHasOwner s org.kde.KWin) ||
     fail "Cannot query the user D-Bus session."
@@ -165,11 +169,11 @@ cleanup() {
     fi
     if [[ -s $session_data/started-units ]]; then
         mapfile -t started_units < "$session_data/started-units"
-        timeout 10s systemctl --user stop "${started_units[@]}" ||
+        timeout 10s "$JADRO_SYSTEMCTL" --user stop "${started_units[@]}" ||
             log "Could not confirm that all JadroOS services stopped."
     fi
     if [[ -e $session_data/activation ]]; then
-        timeout 5s systemctl --user unset-environment "${activation_vars[@]}" ||
+        timeout 5s "$JADRO_SYSTEMCTL" --user unset-environment "${activation_vars[@]}" ||
             log "Could not clear the startup activation variables."
     fi
     rm -r -- "$session_data"

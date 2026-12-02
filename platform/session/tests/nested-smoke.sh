@@ -2,13 +2,28 @@
 set -euo pipefail
 
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
+cleanup_test=
+case ${1:-} in
+    --test-cleanup|--test-cleanup-missing-stub)
+        cleanup_test=$1
+        export WAYLAND_DISPLAY=jadro-test-parent XDG_RUNTIME_DIR=${TMPDIR:-/tmp}
+        ;;
+esac
 [[ -n ${WAYLAND_DISPLAY:-} && -d ${XDG_RUNTIME_DIR:-} ]] ||
     { printf 'Run from the dev VM Wayland desktop.\n' >&2; exit 1; }
+parent_display=$WAYLAND_DISPLAY
+if [[ $parent_display != /* ]]; then
+    parent_display="$XDG_RUNTIME_DIR/$parent_display"
+fi
 scratch=$(mktemp -d -- "$XDG_RUNTIME_DIR/jadro.XXXXXXXX")
 launcher=
+bus_pid=
+check_cleanup=
 client=
 second_client=
 cleanup() {
+    local status=$?
+    trap '' HUP INT TERM
     if [[ -n $second_client ]]; then
         kill "$second_client" 2>/dev/null || true
         wait "$second_client" 2>/dev/null || true
@@ -21,12 +36,41 @@ cleanup() {
         kill -TERM "$launcher" 2>/dev/null || true
         wait "$launcher" 2>/dev/null || true
     fi
-    rm -rf -- "$scratch"
+    if [[ -n $bus_pid ]]; then
+        kill "$bus_pid" 2>/dev/null || true
+        wait "$bus_pid" 2>/dev/null || true
+    fi
+    if [[ -n $check_cleanup ]]; then
+        if [[ $status == 42 ]] && verify_test_cleanup; then
+            status=0
+        else
+            cat -- "$scratch/session.log" >&2
+            status=1
+        fi
+    fi
+    # The document portal can briefly keep its private FUSE mount after D-Bus exits.
+    for ((attempt = 0; attempt < 50; attempt++)); do
+        if ! mountpoint -q -- "$scratch/runtime/doc" &&
+            rm -rf --one-file-system -- "$scratch" 2>/dev/null; then
+            exit "$status"
+        fi
+        sleep 0.1
+    done
+    printf 'Could not clean up the private smoke-test directory: %s\n' "$scratch" >&2
+    exit 1
 }
 trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 mkdir -- "$scratch/bin" "$scratch/config" "$scratch/state"
-export JADRO_TEST_DIR="$scratch" JADRO_TEST_PARENT_DISPLAY="$WAYLAND_DISPLAY"
+mkdir -m 700 -- "$scratch/runtime"
+# A private runtime directory also hides the host's systemd private socket.
+export XDG_RUNTIME_DIR="$scratch/runtime"
+export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+export JADRO_TEST_DIR="$scratch" JADRO_TEST_PARENT_DISPLAY="$parent_display"
+export JADRO_TEST_CLEANUP="$cleanup_test"
 export JADRO_TEST_DESIGN_IMPORT="$repo/desktop/design-system/qml"
 export XDG_CONFIG_HOME="$scratch/config" XDG_STATE_HOME="$scratch/state" XDG_DATA_HOME="$scratch/data"
 printf 'Plasma profile sentinel\n' > "$XDG_CONFIG_HOME/kwinrc"
@@ -68,6 +112,10 @@ data_dir=${XDG_DATA_DIRS%%:*}
 [[ -r $data_dir/color-schemes/JadroOSLight.colors && -r $data_dir/color-schemes/JadroOSDark.colors ]]
 printf '%s\n' "$data_dir" > "$JADRO_TEST_DIR/data-dir"
 printf '%s\n' "$DBUS_SESSION_BUS_ADDRESS" > "$JADRO_TEST_DIR/bus"
+if [[ -n $JADRO_TEST_CLEANUP ]]; then
+    export WAYLAND_DISPLAY=jadro-test-child DISPLAY=:99
+    exec jadro-session --desktop
+fi
 exec /usr/bin/kwin_wayland --wayland-display "$JADRO_TEST_PARENT_DISPLAY" \
     --socket "$JADRO_TEST_DIR/wayland" --no-lockscreen "$@"
 SH
@@ -75,17 +123,56 @@ SH
 cat > "$scratch/bin/systemctl" <<'SH'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$JADRO_TEST_DIR/services"
-[[ $2 != is-active ]]
+[[ $2 != is-active ]] || exit 1
+if [[ -n $JADRO_TEST_CLEANUP && $2 == stop ]]; then
+    sleep 0.2
+    touch -- "$JADRO_TEST_DIR/service-stop-complete"
+fi
 SH
 cat > "$scratch/bin/dbus-update-activation-environment" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
 [[ $1 == --systemd && -n ${DISPLAY:-} && -n ${WAYLAND_DISPLAY:-} ]]
 [[ $XDG_CURRENT_DESKTOP == JadroOS:KDE ]]
+if [[ -n $JADRO_TEST_CLEANUP ]]; then
+    touch -- "$JADRO_TEST_DIR/activation-published"
+    exit 0
+fi
 shift
 exec /usr/bin/dbus-update-activation-environment "$@"
 SH
+test_path="$scratch/bin:$PATH"
+if [[ -n $cleanup_test ]]; then
+    mkdir -- "$scratch/canary"
+    cat > "$scratch/canary/systemctl" <<'SH'
+#!/usr/bin/env bash
+touch -- "$JADRO_TEST_DIR/unexpected-path-fallback"
+exit 99
+SH
+    chmod +x "$scratch/canary/systemctl"
+    test_path="$scratch/bin:$scratch/canary:$PATH"
+    cat > "$scratch/bin/quickshell" <<'SH'
+#!/usr/bin/env bash
+if [[ $1 == ipc ]]; then
+    exit 0
+fi
+exec sleep 120
+SH
+fi
 chmod +x "$scratch/bin/"*
+
+verify_test_cleanup() {
+    [[ ! -e $scratch/unexpected-path-fallback ]] || return 1
+    [[ -s $scratch/data-dir && ! -e $(<"$scratch/data-dir") ]] || return 1
+    if [[ $cleanup_test == --test-cleanup-missing-stub ]]; then
+        rg -q 'Could not confirm that all JadroOS services stopped' "$scratch/session.log" || return 1
+        rg -q 'Could not clear the startup activation variables' "$scratch/session.log" || return 1
+    else
+        [[ -f $scratch/service-stop-complete ]] || return 1
+        rg -q '^--user unset-environment ' "$scratch/services" || return 1
+    fi
+    printf 'Verified nested cleanup: %s\n' "$cleanup_test"
+}
 
 if "$repo/platform/session/jadro-session" > "$scratch/guard.log" 2>&1; then
     printf 'Launcher unexpectedly accepted a running desktop.\n' >&2
@@ -93,21 +180,45 @@ if "$repo/platform/session/jadro-session" > "$scratch/guard.log" 2>&1; then
 fi
 rg -q 'Log out of the current desktop' "$scratch/guard.log"
 
-if [[ -n ${4:-} ]]; then
+if [[ -z $cleanup_test && -n ${4:-} ]]; then
     export QML_IMPORT_TRACE=1
 fi
-QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES=kwin_scripting=true PATH="$scratch/bin:$PATH" timeout --kill-after=5s 45s dbus-run-session -- \
+dbus-daemon --session --nofork --address="$DBUS_SESSION_BUS_ADDRESS" > "$scratch/dbus.log" 2>&1 &
+bus_pid=$!
+for ((attempt = 0; attempt < 50; attempt++)); do
+    [[ ! -S $XDG_RUNTIME_DIR/bus ]] || break
+    kill -0 "$bus_pid" 2>/dev/null || break
+    sleep 0.02
+done
+if [[ ! -S $XDG_RUNTIME_DIR/bus ]]; then
+    cat -- "$scratch/dbus.log" >&2
+    exit 1
+fi
+
+# Own the launcher PID so wait includes its EXIT trap.
+QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES=kwin_scripting=true PATH="$test_path" \
     env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET -u DISPLAY "$repo/platform/session/jadro-session" \
     > "$scratch/session.log" 2>&1 &
 launcher=$!
+ready='Configuration Loaded'
+[[ -z $cleanup_test ]] || ready='Desktop ready'
 for ((attempt = 0; attempt < 200; attempt++)); do
-    rg -q 'Configuration Loaded' "$scratch/session.log" && break
+    rg -q "$ready" "$scratch/session.log" && break
     kill -0 "$launcher" 2>/dev/null || break
     sleep 0.1
 done
-if ! rg -q 'Configuration Loaded' "$scratch/session.log"; then
+if ! rg -q "$ready" "$scratch/session.log"; then
     cat -- "$scratch/session.log" >&2
     exit 1
+fi
+
+if [[ -n $cleanup_test ]]; then
+    [[ -e $scratch/activation-published ]]
+    if [[ $cleanup_test == --test-cleanup-missing-stub ]]; then
+        rm -- "$scratch/bin/systemctl"
+    fi
+    check_cleanup=1
+    exit 42
 fi
 
 units='plasma-kactivitymanagerd.service plasma-kded6.service plasma-polkit-agent.service plasma-xdg-desktop-portal-kde.service xdg-desktop-portal.service'
@@ -375,6 +486,7 @@ fi
 quickshell --path "$repo/desktop/shell/shell.qml" ipc call session request logout >/dev/null
 [[ $(quickshell --path "$repo/desktop/shell/shell.qml" ipc call session state) == *'"phase":"confirming"'* ]]
 quickshell --path "$repo/desktop/shell/shell.qml" ipc call session confirm >/dev/null
+timeout 45s tail --pid="$launcher" -f /dev/null
 wait "$launcher"
 launcher=
 rg -Fxq -- "--user stop $units" "$scratch/services"
