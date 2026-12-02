@@ -60,7 +60,10 @@ FocusScope {
         interval: dialog.armDelay
     }
 
-    Keys.onEscapePressed: pressCancel()
+    Keys.onEscapePressed: event => {
+        if (!event.isAutoRepeat)
+            pressCancel()
+    }
 
     opacity: 0
     Component.onCompleted: {

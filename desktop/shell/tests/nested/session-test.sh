@@ -175,6 +175,21 @@ ipc menubar focus >/dev/null
 sleep 0.3
 inj key down sleep 300 key down sleep 150 key down sleep 300
 check "keyboard reaches Restart" $([[ $(mfield highlighted) == "$RESTART" ]]; echo $?) "hl=$(mfield highlighted)"
+inj keydown enter sleep 1800 keyup enter sleep 300
+check "holding Enter from the menu doesn't confirm" $([[ $(sfield phase) == confirming && $(sfield requests) == "[]" ]]; echo $?) "$(sfield phase) $(sfield requests)"
+inj key escape sleep 800
+wait_idle || true
+ipc menubar focus >/dev/null
+sleep 0.3
+inj key down sleep 300 key down sleep 150 key down sleep 300
+# Pressed and held while the dialog isn't armed yet, so only its repeats arrive once it is.
+inj key enter sleep 150 keydown enter sleep 1800 keyup enter sleep 300
+check "holding Enter on the new dialog doesn't confirm" $([[ $(sfield phase) == confirming && $(sfield requests) == "[]" ]]; echo $?) "$(sfield phase) $(sfield requests)"
+inj key escape sleep 800
+wait_idle || true
+ipc menubar focus >/dev/null
+sleep 0.3
+inj key down sleep 300 key down sleep 150 key down sleep 300
 inj key enter sleep 80 key enter sleep 400
 check "Restart asks for confirmation" $([[ $(sfield phase) == confirming && $(sfield dialogVisible) == true ]]; echo $?) "$(sfield phase)"
 check "a second Enter right away doesn't confirm" $([[ $(sfield phase) == confirming && $(sfield requests) == "[]" ]]; echo $?) "$(sfield phase) $(sfield requests)"
@@ -211,7 +226,7 @@ wait_idle || true
 check "first request asks for confirmation" $([[ $(ipc session request shutdown) == confirming ]]; echo $?)
 check "a second request is refused" $([[ $(ipc session request shutdown) == busy && $(ipc session request sleep) == busy ]]; echo $?)
 check "session items are disabled meanwhile" $([[ $(sfield menu "[$SLEEP]['enabled']") == false && $(sfield menu "[$LOGOUT]['enabled']") == false ]]; echo $?)
-sleep 0.5
+for ((i = 0; i < 20; i++)); do [[ $(sfield dialogArmed) == true ]] && break; sleep 0.2; done
 read -r x y < <(centre "$(sfield buttons "['confirmButton']")")
 inj move "$x" "$y" sleep 100 click sleep 40 click sleep 40 click sleep 300
 wait_phase simulated || true
@@ -292,7 +307,8 @@ stop_session
 
 # ---------------------------------------------------------------------------------------------
 # Session 2: the "exit" adapter (what a JadroOS login uses until logind is enabled).
-start_session exit JADRO_SESSION_CONTROL=exit
+# Chosen by default, as in a login: only XDG_SESSION_DESKTOP says it is one.
+start_session exit XDG_SESSION_DESKTOP=JadroOS
 check "exit adapter" $([[ $(sfield adapter) == exit && $(sfield simulated) == false ]]; echo $?) "$(sfield adapter)"
 ok=0
 for i in $SLEEP $RESTART $SHUTDOWN $LOCK; do

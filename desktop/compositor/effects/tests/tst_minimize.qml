@@ -38,15 +38,17 @@ TestCase {
             animations: [],        // every animate() call: { settings, ids }
             redirected: [],        // [ids, direction]
             cancelled: [],
+            grabbed: [],
             nextId: 1,
             config: { ReduceMotion: opts.reduceMotion === true },
             timeFactor: opts.timeFactor ?? 1,
             redirectWorks: opts.redirectWorks ?? true
         }
-        kwin.Effect = { Size: 1, Translation: 2, Opacity: 3, Forward: 10, Backward: 11 }
-        kwin.QEasingCurve = { Linear: 0, OutCubic: 2 }
+        kwin.Effect = { Size: 1, Translation: 2, Opacity: 3, Scale: 4, WindowAddedGrabRole: 20, WindowClosedGrabRole: 21, Forward: 10, Backward: 11 }
+        kwin.QEasingCurve = { Linear: 0, InQuad: 1, OutCubic: 2, InOutCubic: 3 }
         kwin.effect = {
             readConfig: (key, fallback) => key in kwin.config ? kwin.config[key] : fallback,
+            grab: (w, role) => { kwin.grabbed.push(role); return opts.grabWorks ?? true },
             configChanged: signalStub(),
             animationEnded: signalStub()
         }
@@ -54,6 +56,7 @@ TestCase {
             hasActiveFullScreenEffect: false,
             stackingOrder: opts.windows || [],
             windowAdded: signalStub(),
+            windowClosed: signalStub(),
             windowDeleted: signalStub()
         }
         kwin.animate = settings => {
@@ -84,6 +87,7 @@ TestCase {
             iconGeometry: icon || { x: 0, y: 0, width: 0, height: 0 },
             screen: { geometry: { x: 0, y: 0, width: 1024, height: 768 } },
             minimized: false,
+            visible: true, hasDecoration: true, managed: true, normalWindow: true, windowClass: "notes org.example.notes",
             minimizedChanged: signalStub()
         }
     }
@@ -101,6 +105,7 @@ TestCase {
         const kwin = load()
         compare(kwin.script.moveDuration, tokens.motion.duration.window)
         compare(kwin.script.fadeDuration, tokens.motion.duration.fast)
+        compare(kwin.script.toggleDuration, tokens.motion.duration.normal)
         compare(kwin.script.fallbackIconSize, tokens.size.dockIcon)
     }
 
@@ -118,8 +123,8 @@ TestCase {
         compare(m.window, w)
         compare(m.duration, tokens.motion.duration.window)
         compare(m.keepAlive, false)
-        // Starts moving at once (no slow ease-in), no delay.
-        compare(m.curve, kwin.QEasingCurve.OutCubic)
+        // Soft start and landing, no delay.
+        compare(m.curve, kwin.QEasingCurve.InOutCubic)
         verify(!("delay" in m))
         const size = find(m.animations, kwin.Effect.Size)
         compare(size.from, { value1: 400, value2: 300 })
@@ -129,10 +134,11 @@ TestCase {
         const t = find(m.animations, kwin.Effect.Translation)
         compare(t.from, { value1: 0, value2: 0 })
         compare(t.to, { value1: 208, value2: 478 })
-        // No fade: it ends up behind its icon (a fade on its own timeline could end first and
-        // show the window again).
-        compare(find(m.animations, kwin.Effect.Opacity), undefined)
-        compare(m.animations.length, 2)
+        // Fades on the same timeline (a fade that ended first would show the window again).
+        const fade = find(m.animations, kwin.Effect.Opacity)
+        compare([fade.from, fade.to], [1, 0])
+        verify(!("duration" in fade) && !("delay" in fade))
+        compare(m.animations.length, 3)
     }
 
     function test_restoreGrowsOutOfTheIcon() {
@@ -147,7 +153,8 @@ TestCase {
         compare(find(m.animations, kwin.Effect.Size).to, { value1: 400, value2: 300 })
         compare(find(m.animations, kwin.Effect.Translation).from, { value1: 208, value2: 478 })
         compare(find(m.animations, kwin.Effect.Translation).to, { value1: 0, value2: 0 })
-        compare(find(m.animations, kwin.Effect.Opacity), undefined)
+        const fade = find(m.animations, kwin.Effect.Opacity)
+        compare([fade.from, fade.to], [0, 1])
     }
 
     function test_windowsOfOneAppShareTheIcon() {
@@ -174,8 +181,9 @@ TestCase {
         const kwin = load()
         const w = makeWindow(icon)
         kwin.effects.windowAdded.emit(w)
+        compare(kwin.animations.length, 1, "opens")
         setMinimized(w, true)
-        compare(kwin.animations.length, 1)
+        compare(kwin.animations.length, 2)
     }
 
     function test_noDockIconShrinksToTheBottomCenterAndFades() {
@@ -188,11 +196,11 @@ TestCase {
         compare(find(m.animations, kwin.Effect.Translation).to, { value1: 212, value2: 490 })
         compare(find(m.animations, kwin.Effect.Size).to, { value1: 56, value2: 42 })
         // Fades on the same timeline as the move.
-        compare(find(m.animations, kwin.Effect.Opacity), { type: kwin.Effect.Opacity, from: 1, to: 0 })
+        compare(find(m.animations, kwin.Effect.Opacity).to, 0)
         // And fades back in on restore.
         kwin.effect.animationEnded.emit(w, 0)
         setMinimized(w, false)
-        compare(find(call(kwin, 1).animations, kwin.Effect.Opacity), { type: kwin.Effect.Opacity, from: 0, to: 1 })
+        compare(find(call(kwin, 1).animations, kwin.Effect.Opacity).to, 1)
     }
 
     function test_noTargetAtAllLeavesTheWindowAlone() {
@@ -227,7 +235,7 @@ TestCase {
         kwin.effect.configChanged.emit()
         kwin.effect.animationEnded.emit(w, 0)
         setMinimized(w, false)
-        compare(call(kwin, 1).animations.length, 2) // size + translation
+        compare(call(kwin, 1).animations.length, 3) // size, translation, fade
     }
 
     function test_animationsOffMeansNoAnimation() {
@@ -297,6 +305,7 @@ TestCase {
         const ids = kwin.animations[0].ids
         // Animations reported one by one: the transition is over after the last.
         kwin.effect.animationEnded.emit(w, ids[1])
+        kwin.effect.animationEnded.emit(w, ids[2])
         verify(kwin.script.running.has(w))
         kwin.effect.animationEnded.emit(w, ids[0])
         verify(!kwin.script.running.has(w))
@@ -333,5 +342,51 @@ TestCase {
         kwin.effects.hasActiveFullScreenEffect = true
         setMinimized(w, true)
         compare(kwin.animations.length, 0)
+    }
+
+    function test_closeScalesAndFades() {
+        const w = makeWindow(icon)
+        const kwin = load({ windows: [w] })
+        kwin.effects.windowClosed.emit(w)
+        compare(kwin.grabbed, [kwin.Effect.WindowClosedGrabRole], "KWin's own close effect steps aside")
+        const m = call(kwin, 0)
+        compare(m.duration, tokens.motion.duration.normal)
+        compare(find(m.animations, kwin.Effect.Opacity).to, 0)
+        compare(find(m.animations, kwin.Effect.Scale).to, kwin.script.closedScale)
+        verify(m.keepAlive !== false, "the closed window stays around for it")
+    }
+
+    function test_openScalesAndFadesAndCloseInterruptsIt() {
+        const w = makeWindow(icon)
+        const kwin = load()
+        kwin.effects.windowAdded.emit(w)
+        compare(kwin.grabbed, [kwin.Effect.WindowAddedGrabRole])
+        compare(find(call(kwin, 0).animations, kwin.Effect.Scale).from, kwin.script.closedScale)
+        kwin.effects.windowClosed.emit(w)
+        compare(kwin.cancelled, [kwin.animations[0].ids])
+    }
+
+    function test_reduceMotionClosesWithAFade() {
+        const w = makeWindow(icon)
+        const kwin = load({ windows: [w], reduceMotion: true, timeFactor: 0 })
+        kwin.effects.windowClosed.emit(w)
+        compare(call(kwin, 0).duration, tokens.motion.duration.fast)
+        compare(call(kwin, 0).animations, [{ type: kwin.Effect.Opacity, to: 0 }])
+    }
+
+    function test_whatIsLeftAlone() {
+        const cases = [{ hasDecoration: false, popupWindow: true }, { hasDecoration: false, managed: false },
+            { hasDecoration: false, windowClass: "quickshell org.quickshell" }, { visible: false }, { skipsCloseAnimation: true }]
+        for (const c of cases) {
+            const kwin = load()
+            kwin.effects.windowClosed.emit(Object.assign(makeWindow(icon), c))
+            compare(kwin.animations.length, 0, JSON.stringify(c))
+        }
+        const grabbed = load({ grabWorks: false })
+        grabbed.effects.windowClosed.emit(makeWindow(icon))
+        compare(grabbed.animations.length, 0, "another effect has it")
+        const instant = load({ timeFactor: 0 })
+        instant.effects.windowClosed.emit(makeWindow(icon))
+        compare(instant.animations.length, 0, "KDE's speed at instant")
     }
 }

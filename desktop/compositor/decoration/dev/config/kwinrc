@@ -18,15 +18,10 @@ HighlightWindows=false
 # JadroOS Snap script (T2.2), loaded from the repo by run-nested.sh.
 [Plugins]
 org.jadroos.snapEnabled=true
-# Minimize to Dock (T2.4): Magic Lamp (Genie style) into the Dock icons. The shell swaps in
-# org.jadroos.minimize (a cross-fade) while Reduce motion is on.
-magiclampEnabled=true
-org.jadroos.minimizeEnabled=false
+# JadroOS window motion (minimize, open, close) instead of Magic Lamp or Squash.
+magiclampEnabled=false
+org.jadroos.minimizeEnabled=true
 squashEnabled=false
 # Mission Control (T2.5) instead of KDE's Overview.
 org.jadroos.missioncontrolEnabled=true
 overviewEnabled=false
-
-# motion.duration.window (the shell writes it too).
-[Effect-magiclamp]
-AnimationDuration=400
