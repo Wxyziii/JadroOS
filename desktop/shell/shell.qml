@@ -300,6 +300,7 @@ ShellRoot {
                 missingPins: dockDataModel.missingPins,
                 magnification: dockDataModel.magnification,
                 keyboardActive: d ? d.keyboardActive : false,
+                hidden: d ? d.dockHidden : false,
                 focusedIndex: d ? d.surface.currentIndex : -1,
                 hoveredIndex: d ? d.surface.hoveredIndex : -1,
                 // Icon rectangles in the Dock's coordinates [x, y, width, height] (for tests).

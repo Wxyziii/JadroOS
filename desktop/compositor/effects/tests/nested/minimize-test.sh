@@ -8,8 +8,8 @@
 #   cmake -S desktop/compositor/decoration -B build/decoration -G Ninja && cmake --build build/decoration
 #   desktop/compositor/effects/tests/nested/minimize-test.sh [--dark] [output-dir]
 #
-# Minimizing uses KWin's Magic Lamp (Genie style); with Reduce motion the shell swaps in
-# org.jadroos.minimize, which cross-fades. Both are checked.
+# Minimizing uses org.jadroos.minimize (the window glides to its Dock icon, shrinking and
+# fading; a fade in place with Reduce motion). It also animates closing.
 # Covers: unpinned and pinned apps (System Settings, pinned by default), two windows of one
 # app, no Dock target (the shell's About window), a restore that interrupts a minimize, reduce motion.
 set -euo pipefail
@@ -213,18 +213,11 @@ factor=${JADRO_TEST_ANIMATION_FACTOR:-20}
 DBUS_SESSION_BUS_ADDRESS=$bus XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --notify "$factor"
 DBUS_SESSION_BUS_ADDRESS=$bus qdbus6 org.kde.KWin /KWin org.kde.KWin.reconfigure >/dev/null
 effects() { DBUS_SESSION_BUS_ADDRESS=$bus qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.loadedEffects | tr '\n' ' '; }
-# The shell applies its setting at startup: Magic Lamp (Genie style) minimizes into the Dock.
-for ((i = 0; i < 20; i++)); do [[ $(ipc appearance minimizeEffect) == magiclamp ]] && break; sleep 0.2; done
+# The shell loads the JadroOS effect at startup.
+for ((i = 0; i < 20; i++)); do [[ $(ipc appearance minimizeEffect) == org.jadroos.minimize ]] && break; sleep 0.2; done
 loaded=$(effects)
-check "Magic Lamp is the minimize effect (not Squash, not the cross-fade one)" \
-    $([[ $(ipc appearance minimizeEffect) == magiclamp && " $loaded " == *" magiclamp "* && " $loaded " != *" org.jadroos.minimize "* && " $loaded " != *" squash "* ]]; echo $?) "$loaded"
-window_ms=$(python3 -c "import json; print(json.load(open('$repo/desktop/design-system/tokens.json'))['motion']['duration']['window'])")
-# As KWin sees it: the session's own config over the dev defaults (XDG_CONFIG_DIRS).
-lamp() { XDG_CONFIG_DIRS="$config_dirs" XDG_CONFIG_HOME="$session/config" kreadconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration; }
-# Magic Lamp uses a duration set in its config as is, so the shell writes it scaled by KDE's
-# animation speed: slowed down above, it runs for motion.duration.window times the factor.
-for ((i = 0; i < 25; i++)); do [[ $(lamp) == $((window_ms * factor)) ]] && break; sleep 0.2; done
-check "Magic Lamp runs for motion.duration.window, scaled by KDE's animation speed" $([[ $(lamp) == $((window_ms * factor)) ]]; echo $?) "kwinrc $(lamp), token $window_ms, speed $factor"
+only_jadro() { [[ " $loaded " == *" org.jadroos.minimize "* && " $loaded " != *" magiclamp "* && " $loaded " != *" squash "* ]]; }
+check "the JadroOS effect minimizes (not Magic Lamp, not Squash)" $([[ $(ipc appearance minimizeEffect) == org.jadroos.minimize ]] && only_jadro; echo $?) "$loaded"
 
 open_window Notes "#ff00ff"
 place Notes 292 120
@@ -249,14 +242,13 @@ set_minimized Notes true
 n=$(record 01-minimize)
 seen=$(frames 01-minimize magenta "$n")
 c0=$(awk '{print $1}' <<<"$before")
-# Genie keeps the window's top wide until late, so "smaller" means less of it visible.
 mid=$(first_frame "$seen" "c > 2000 and c < 0.8 * $c0")
 check "minimize: mid-way the window shrinks toward its Dock icon" \
     $([[ $mid != none && $(shrank_toward "$before"$'\n'"$mid" "$tx" "$ty") == 0 ]]; echo $?) "before $before, mid $mid, icon center $tx $ty"
 check "minimize: the window ends up hidden" $([[ $(minimized Notes) == true && $(tail -n 1 <<<"$seen") == "0 0 0 0 0" ]]; echo $?) "$(tail -n 1 <<<"$seen")"
 # Once the window is gone it stays gone: it never disappears and comes back (it did when a
-# separate fade ended before the move). Genie first stretches the window toward the Dock, so
-# its visible area may grow on the way; what matters is that it never shows again once gone.
+# separate fade ended before the move). What
+# matters is that it never shows again once gone.
 # Counted over the whole screen, Dock included; "gone" is what's left when it's over (Dock
 # icons).
 whole=$(for ((k = 0; k <= n; k++)); do python3 "$here/find-color.py" "$out/01-minimize-$k.png" magenta 0 "$screen_h"; done | awk '{print $1}' | xargs)
@@ -289,8 +281,7 @@ n=$(record 06-interrupted)
 # over before recording).
 areas=$( (echo "$mid"; for ((k = 0; k <= n; k++)); do blob "06-interrupted-$k" magenta; done) | awk '{print $1}' | xargs)
 # The window got well into the minimize, then turned back: never hidden, never shrinking
-# below where it turned, ending exactly full. (Genie overshoots the window's own area on the way
-# back, so growth isn't required to be steady.)
+# below where it turned, ending exactly full.
 check "interrupted minimize turns around mid-way (no jump, never hidden)" \
     $(py "
 a = [int(v) for v in '$areas'.split()]
@@ -342,8 +333,8 @@ check "pinned app: the window shrinks toward its pinned icon" \
 kwin_js "$settings_js s.closeWindow(); print('JADRO ok');" >/dev/null
 sleep 1
 
-# 7. No Dock target: the shell's own About window has no Dock icon. Magic Lamp then warps the
-#    window toward the mouse pointer (resting at 980,300 here).
+# 7. No Dock target: the shell's own About window has no Dock icon. The window
+#    then goes to the bottom center of the screen.
 kwin_js "$find_js workspace.activeWindow = find('Notes'); print('JADRO ok');" >/dev/null
 sleep 0.3
 shot 11-no-dock-pre
@@ -359,8 +350,8 @@ done
 check "no Dock target: the shell's About window has no icon" \
     $([[ -n $about && $(icon_rect "$about") == "0 0 0 0" ]]; echo $?) "'$about' $(icon_rect "$about")"
 extents=$(minimize_extents "$about" 11-no-dock)
-check "no Dock target: warps toward the pointer and hides" \
-    $([[ $(minimized "$about") == true && $(shrank_toward "$extents" 980 300) == 0 ]]; echo $?) "$(xargs <<<"$extents")"
+check "no Dock target: goes to the bottom center and hides" \
+    $([[ $(minimized "$about") == true && $(shrank_toward "$extents" 512 740) == 0 ]]; echo $?) "$(xargs <<<"$extents")"
 kwin_js "const a = workspace.windowList().find(w => w.caption.startsWith('About')); a.closeWindow(); print('JADRO ok');" >/dev/null
 
 # 8. Reduce motion: the shell passes it to KWin; minimizing cross-fades in place.
@@ -373,8 +364,7 @@ check "reduce motion sets KDE's animation speed to instant (Alt+Tab, edge-drag p
 effect_setting() { XDG_CONFIG_HOME="$session/config" kreadconfig6 --file kwinrc --group Effect-org.jadroos.minimize --key ReduceMotion; }
 check "reduce motion reaches the effect's config" $([[ $(ipc appearance compositorReduceMotion) == true && $(effect_setting) == true ]]; echo $?) "ipc $(ipc appearance compositorReduceMotion), kwinrc $(effect_setting)"
 loaded=$(effects)
-check "reduce motion swaps Magic Lamp for the cross-fade effect" \
-    $([[ $(ipc appearance minimizeEffect) == org.jadroos.minimize && " $loaded " == *" org.jadroos.minimize "* && " $loaded " != *" magiclamp "* ]]; echo $?) "$loaded"
+check "reduce motion keeps the JadroOS effect" $(only_jadro; echo $?) "$loaded"
 # Slowed again to see the fade (at "instant" it keeps motion.duration.fast); less than the
 # moves, so the whole fade fits in the recording.
 DBUS_SESSION_BUS_ADDRESS=$bus XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --notify 6
@@ -406,14 +396,22 @@ for ((i = 0; i < 20; i++)); do [[ $(ipc appearance compositorReduceMotion) == fa
 check "turning reduce motion off puts KDE's animation speed back" $([[ $(speed) == "$speed_before" ]]; echo $?) "speed $(speed), was $speed_before"
 check "turning reduce motion off reaches the effect's config" $([[ $(ipc appearance compositorReduceMotion) == false && $(effect_setting) == false ]]; echo $?) "kwinrc $(effect_setting)"
 loaded=$(effects)
-check "and brings Magic Lamp back" $([[ " $loaded " == *" magiclamp "* && " $loaded " != *" org.jadroos.minimize "* ]]; echo $?) "$loaded"
-for ((i = 0; i < 25; i++)); do [[ $(lamp) == $((window_ms * factor)) ]] && break; sleep 0.2; done
-check "with Magic Lamp back at motion.duration.window times the speed" $([[ $(lamp) == $((window_ms * factor)) ]]; echo $?) "kwinrc $(lamp)"
-# KDE's speed at "instant" without Reduce motion: Magic Lamp follows it too (0 = KWin's
-# default duration scaled to nothing).
-DBUS_SESSION_BUS_ADDRESS=$bus XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --notify 0
-for ((i = 0; i < 25; i++)); do [[ $(lamp) == 0 ]] && break; sleep 0.2; done
-check "KDE's animation speed at instant turns Magic Lamp off" $([[ $(lamp) == 0 ]]; echo $?) "kwinrc $(lamp)"
+check "and the JadroOS effect stays" $(only_jadro; echo $?) "$loaded"
+
+# 9. Closing: the window fades out in place, shrinking slightly, instead of vanishing.
+kwin_js "$find_js const w = find('Notes'); w.minimized = false; workspace.activeWindow = w; print('JADRO ok');" >/dev/null
+DBUS_SESSION_BUS_ADDRESS=$bus XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --notify "$factor"
+DBUS_SESSION_BUS_ADDRESS=$bus qdbus6 org.kde.KWin /KWin org.kde.KWin.reconfigure >/dev/null
+sleep 2
+before=$(wait_frame 14-close-before magenta "c > 0 and w == $bw")
+printf '%s\n' "$find_js find('Notes').closeWindow();" > "$work/close.js"
+DBUS_SESSION_BUS_ADDRESS=$bus qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript "$work/close.js" jadroclose >/dev/null
+DBUS_SESSION_BUS_ADDRESS=$bus qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.start >/dev/null
+n=$(record 15-close)
+seen=$(frames 15-close magenta "$n")
+mid=$(first_frame "$seen" "c > 2000 and w < $bw and w >= 0.9 * $bw and abs(x + w / 2 - ($bx + $bw / 2)) <= 2")
+check "close: the window shrinks slightly in place" $([[ $mid != none ]]; echo $?) "$(xargs <<<"$seen")"
+check "close: and is gone at the end" $([[ $(tail -n 1 <<<"$seen") == 0\ * ]]; echo $?) "$(tail -n 1 <<<"$seen")"
 
 printf '%s failure(s); screenshots in %s\n' "$failures" "$out"
 WAYLAND_DISPLAY="$session/wayland" quickshell kill --path "$repo/desktop/shell/shell.qml" >/dev/null 2>&1 || true

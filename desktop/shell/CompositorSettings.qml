@@ -1,9 +1,8 @@
 // Shell settings that KWin's minimize animation (T2.4) and Mission Control (T2.5) follow.
 //
-// Minimizing into the Dock uses KWin's Magic Lamp (Genie style) for motion.duration.window ms.
-// With Reduce motion on, the shell swaps in JadroOS's own effect (org.jadroos.minimize), which
-// then cross-fades in place. KWin is switched over D-Bus by unloading the other effect and
-// loading the chosen one (loading reads its config afresh). When the setting changes it's also
+// Window motion (minimize, restore, open, close) is JadroOS's own effect (org.jadroos.minimize),
+// which fades in place with Reduce motion. The shell loads it over D-Bus and unloads KWin's Magic
+// Lamp and Squash (loading reads its config afresh). When the setting changes it's also
 // written to kwinrc (the shell and KWin share XDG_CONFIG_HOME), so it holds when KWin restarts.
 // At startup the shell only switches over D-Bus: KWin saves kwinrc while it starts, and writes
 // made at the same moment were lost (seen in the nested session). The session defaults hold
@@ -17,12 +16,8 @@
 // speed it replaced is kept in kwinrc [JadroOS] SavedAnimationDurationFactor and put back when
 // Reduce motion goes off, unless something else changed the speed meanwhile. This happens only
 // when the setting changes; the speed itself persists.
-// Magic Lamp uses a duration set in its config as is, unscaled by KDE's animation speed, so the
-// shell writes it scaled (motion.duration.window times the speed; 0 at "instant") whenever the
-// speed changes: it listens for KConfig's change notification on kdeglobals (sent by System
-// Settings and kwriteconfig6 --notify) with dbus-monitor and reads the speed with kreadconfig6.
-// kwriteconfig6/kreadconfig6 (KConfig, which KWin needs), dbus-send and dbus-monitor (D-Bus)
-// are session dependencies.
+// kwriteconfig6/kreadconfig6 (KConfig, which KWin needs), dbus-send (D-Bus) are
+// session dependencies.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -38,48 +33,12 @@ Item {
     // The minimize effect the shell last loaded ("" before the first time).
     property string minimizeEffect: ""
 
-    readonly property string genie: "magiclamp"
+    readonly property list<string> others: ["magiclamp", "squash"]
     readonly property string jadro: "org.jadroos.minimize"
     readonly property string missionControl: "org.jadroos.missioncontrol"
     // The production launcher leaves explicit KWin selections under the user's control.
     // The development launcher uses its own managed defaults.
     readonly property bool manageMinimize: Quickshell.env("JADRO_MANAGE_MINIMIZE_EFFECT") !== "false"
-
-    // motion.duration.window (Tokens.motion.window is 0 while the shell's Reduce motion is on).
-    readonly property int windowDuration: 400
-    // KDE's animation speed (kdeglobals [KDE] AnimationDurationFactor); -1 until read.
-    property real animationSpeed: -1
-    onAnimationSpeedChanged: {
-        if (ready && manageMinimize && !reduceMotion)
-            apply(false)
-    }
-    Process {
-        running: true
-        // Line-buffered, so each notification arrives as it is sent.
-        command: ["stdbuf", "-oL", "dbus-monitor", "--session",
-            "type='signal',path='/kdeglobals',interface='org.kde.kconfig.notify',member='ConfigChanged'"]
-        // A notification spans several lines; read once they've stopped coming.
-        stdout: SplitParser {
-            onRead: speedRead.restart()
-        }
-    }
-    Timer {
-        id: speedRead
-        interval: 100
-        onTriggered: speedReader.running = true
-    }
-    Process {
-        id: speedReader
-        running: true
-        command: ["kreadconfig6", "--file", "kdeglobals", "--group", "KDE", "--key",
-            "AnimationDurationFactor", "--default", "1"]
-        stdout: SplitParser {
-            onRead: line => {
-                const speed = parseFloat(line)
-                settings.animationSpeed = isNaN(speed) || speed < 0 ? 1 : speed
-            }
-        }
-    }
 
     property bool ready: false
     onReduceMotionChanged: {
@@ -122,13 +81,11 @@ Item {
 
     property bool applying: false
     property bool writePending: false
-    property bool rerunPending: false
 
     function apply(writeFiles: bool) {
         // A change while applying is applied when the current run finishes.
         if (applying) {
             writePending = writePending || writeFiles
-            rerunPending = true
             return
         }
         applying = true
@@ -140,27 +97,17 @@ Item {
             list.push(speedCommand(on))
         let calls = [effectsCall("reconfigureEffect", missionControl)]
         if (manageMinimize) {
-            const use = on ? jadro : genie
-            const other = on ? genie : jadro
-            pendingEffect = use
+            pendingEffect = jadro
             // The effect reads ReduceMotion when it loads, so that one is written first.
             list.push(writeConfig("Effect-org.jadroos.minimize", "ReduceMotion", on))
-            if (!on && animationSpeed >= 0)
-                list.push(["kwriteconfig6", "--file", "kwinrc", "--group", "Effect-magiclamp",
-                    // Computed here: a binding on animationSpeed may not have updated yet when
-                    // its change starts this.
-                    "--key", "AnimationDuration", String(Math.round(windowDuration * animationSpeed))])
             if (writeFiles) {
-                list.push(writeConfig("Plugins", other + "Enabled", false))
-                list.push(writeConfig("Plugins", use + "Enabled", true))
+                for (const other of others)
+                    list.push(writeConfig("Plugins", other + "Enabled", false))
+                list.push(writeConfig("Plugins", jadro + "Enabled", true))
             }
-            calls = [
-                effectsCall("unloadEffect", "squash"),
-                effectsCall("unloadEffect", other),
-                // Unloading and loading again makes KWin read the effect's config afresh.
-                effectsCall("unloadEffect", use),
-                effectsCall("loadEffect", use)
-            ].concat(calls)
+            // Unloading and loading again makes KWin read the effect's config afresh.
+            calls = others.concat([jadro]).map(e => effectsCall("unloadEffect", e))
+                .concat([effectsCall("loadEffect", jadro)], calls)
         }
         steps = list.concat(calls)
         next()
@@ -170,10 +117,9 @@ Item {
             applying = false
             applied = pendingValue
             minimizeEffect = pendingEffect
-            if (pendingValue !== wanted() || writePending || rerunPending) {
+            if (pendingValue !== wanted() || writePending) {
                 const write = writePending
                 writePending = false
-                rerunPending = false
                 apply(write || pendingValue !== wanted())
             }
             return

@@ -193,7 +193,45 @@ sleep 1.2
 check "broken dock.json falls back to the defaults" $([[ $(q "len([i for i in d['items'] if i['pinned']])") -ge 3 ]]; echo $?) "$(q "[i['key'] for i in d['items'] if i['pinned']]")"
 rm -f -- "$user_dock"
 
-# 10. Dark appearance.
+# 10. Full screen and zoomed windows: the Dock slides away and gives its space up; the bottom
+# edge brings it back; leaving full screen restores it.
+hidden() { q "d['hidden']"; }
+wait_hidden() { for ((i = 0; i < 25; i++)); do [[ $(hidden) == "$1" ]] && return; sleep 0.2; done; }
+notes_js="const w = workspace.windowList().find(w => w.caption === 'Notes');"
+bottom() { kwin_js "$notes_js const g = w.frameGeometry; print('JADRO ' + Math.round(g.y + g.height));"; }
+open_window "Other" 300x200
+kwin_js "$notes_js w.minimized = false; workspace.activeWindow = w; print('JADRO ok');" >/dev/null
+for mode in fullScreen zoomed; do
+    on="w.fullScreen = true"; off="w.fullScreen = false"
+    [[ $mode == fullScreen ]] || { on="w.setMaximize(true, true)"; off="w.setMaximize(false, false)"; }
+    park
+    kwin_js "$notes_js $on; print('JADRO ok');" >/dev/null
+    wait_hidden true
+    sleep 1
+    check "$mode: the Dock hides" $([[ $(hidden) == true ]]; echo $?)
+    check "$mode: the window reaches the bottom of the screen" $([[ $(bottom) == "$SCREEN_H" ]]; echo $?) "$(bottom)"
+    shot "06-$mode-hidden"
+    inj move 900 $((SCREEN_H - 1)) sleep 800
+    check "$mode: the bottom edge brings the Dock back" $([[ $(hidden) == false ]]; echo $?)
+    check "$mode: the window keeps its size meanwhile" $([[ $(bottom) == "$SCREEN_H" ]]; echo $?) "$(bottom)"
+    read -r sx sy < <(xy systemsettings)
+    inj move "$sx" "$sy" sleep 600
+    check "$mode: it stays while the pointer is in it" $([[ $(hidden) == false ]]; echo $?)
+    shot "07-$mode-revealed"
+    park
+    wait_hidden true
+    check "$mode: moving away hides it again" $([[ $(hidden) == true ]]; echo $?)
+    ipc dock focus >/dev/null; sleep 0.8
+    check "$mode: keyboard focus shows it" $([[ $(hidden) == false ]]; echo $?)
+    inj key escape sleep 800
+    check "$mode: and Escape hides it" $([[ $(hidden) == true ]]; echo $?)
+    kwin_js "$notes_js $off; print('JADRO ok');" >/dev/null
+    wait_hidden false
+    check "$mode: leaving brings the Dock back" $([[ $(hidden) == false ]]; echo $?)
+done
+shot 08-after-fullscreen
+
+# 11. Dark appearance.
 ipc appearance set dark >/dev/null
 read -r sx sy < <(xy systemsettings)
 inj move "$sx" "$sy" sleep 150 move $((sx + 2)) "$sy" sleep 500

@@ -7,8 +7,8 @@
 #   desktop/tests/visual-audit.sh [--dark] [output-dir]
 #
 # Scenes: desktop (active and inactive windows, menu bar, Dock), app menu, Dock magnification,
-# snap layout popup, edge-drag preview, Alt+Tab, Mission Control (one and two spaces), Magic
-# Lamp mid-way, About window, the shell's appearance set opposite to the session's start (which
+# snap layout popup, edge-drag preview, Alt+Tab, Mission Control (one and two spaces), minimize
+# mid-way, About window, the shell's appearance set opposite to the session's start (which
 # switches the whole system), and the effects' state with Reduce motion on.
 #
 # Alt+Tab and Mission Control need KWin's global shortcuts (JADRO_NESTED_GLOBAL_SHORTCUTS=1).
@@ -147,17 +147,15 @@ shot 07c-two-spaces
 inj key escape sleep 800
 away
 
-# 08: Magic Lamp mid-way (its duration stretched for the shot).
-XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration 6000
-DBUS_SESSION_BUS_ADDRESS=$bus qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.reconfigureEffect magiclamp >/dev/null
+# 08: minimize mid-way (KDE's animation speed slowed for the shot).
+speed() { DBUS_SESSION_BUS_ADDRESS=$bus XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor --notify "$1"; sleep 1; }
+speed 15
 kwin_js "$find_js find('Notes').minimized = true; print('JADRO ok');" >/dev/null
 sleep 1.2
-shot 08-magic-lamp
-sleep 6
+shot 08-minimize
+speed 1
 kwin_js "$find_js const w = find('Notes'); w.minimized = false; workspace.activeWindow = w; print('JADRO ok');" >/dev/null
 sleep 7
-XDG_CONFIG_HOME="$session/config" kwriteconfig6 --file kwinrc --group Effect-magiclamp --key AnimationDuration 400
-DBUS_SESSION_BUS_ADDRESS=$bus qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.reconfigureEffect magiclamp >/dev/null
 
 # 09: About window.
 ipc menubar open >/dev/null

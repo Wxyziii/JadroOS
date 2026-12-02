@@ -2,10 +2,10 @@
     "KPackageStructure": "KWin/Effect",
     "KPlugin": {
         "Category": "Appearance",
-        "Description": "Windows shrink into their Dock icon when minimized and grow back out of it when restored",
+        "Description": "Windows glide to their Dock icon when minimized, and scale and fade softly when opened or closed",
         "EnabledByDefault": false,
         "Id": "org.jadroos.minimize",
-        "Name": "JadroOS Minimize to Dock"
+        "Name": "JadroOS Window Motion"
     },
     "X-KDE-Ordering": 60,
     "X-KWin-Exclusive-Category": "minimize",

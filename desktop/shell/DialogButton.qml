@@ -34,9 +34,14 @@ Rectangle {
             pressed()
     }
 
-    Keys.onReturnPressed: activate()
-    Keys.onEnterPressed: activate()
-    Keys.onSpacePressed: activate()
+    // A held key repeats: only a fresh press counts.
+    function keyActivate(event: KeyEvent) {
+        if (!event.isAutoRepeat)
+            activate()
+    }
+    Keys.onReturnPressed: event => keyActivate(event)
+    Keys.onEnterPressed: event => keyActivate(event)
+    Keys.onSpacePressed: event => keyActivate(event)
 
     Rectangle {
         objectName: "focusRing"
