@@ -39,6 +39,9 @@ FocusScope {
     property int currentIndex: -1
 
     readonly property bool hovering: hover.hovered
+    // What the host window has blurred.
+    readonly property Item panelItem: panel
+    readonly property Item labelItem: label
     // The Dock's center in scene (window) coordinates; set by the host (BottomBar centers it).
     property real centerSceneX: width / 2
 
@@ -103,7 +106,7 @@ FocusScope {
         // Only the panel and the icons above it count, not the empty headroom corners.
     }
 
-    Rectangle {
+    GlassSurface {
         id: panel
         objectName: "panel"
         anchors.bottom: parent.bottom
@@ -112,8 +115,6 @@ FocusScope {
         height: dock.panelHeight
         radius: Tokens.radius.xlarge
         color: Tokens.material.dock
-        border.width: Tokens.size.hairline
-        border.color: Tokens.color.separator
     }
 
     Row {
@@ -136,7 +137,7 @@ FocusScope {
     }
 
     // Name of the hovered (or keyboard-focused) app above its icon.
-    Rectangle {
+    GlassSurface {
         id: label
         objectName: "nameLabel"
         readonly property int shownIndex: dock.hoveredIndex >= 0 ? dock.hoveredIndex
@@ -147,13 +148,12 @@ FocusScope {
         height: dock.labelHeight
         radius: height / 2
         color: Tokens.material.popover
-        border.width: Tokens.size.hairline
-        border.color: Tokens.color.separator
         // Bound to geometry properties (not mapToItem) so it follows icons as they grow.
         x: target ? content.x + target.parent.x + target.x + target.width / 2 - width / 2 : 0
         y: target ? dock.height - dock.padding - target.height - height - Tokens.spacing.xs : 0
         Text {
             id: labelText
+            objectName: "nameText"
             anchors.centerIn: parent
             text: label.shownIndex >= 0 && label.shownIndex < dock.items.length ? dock.items[label.shownIndex].name : ""
             color: Tokens.color.label

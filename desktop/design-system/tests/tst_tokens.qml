@@ -54,6 +54,23 @@ TestCase {
         Tokens.blurBehind = false
     }
 
+    function test_glassIsClearerThanThePlainMaterial() {
+        for (const name of ["bar", "dock", "popover", "sidebar"]) {
+            for (const dark of [false, true]) {
+                Tokens.dark = dark
+                Tokens.blurBehind = false
+                const plain = Tokens.material[name].a
+                Tokens.blurBehind = true
+                verify(Tokens.material[name].a < plain, name + " is clearer over blur")
+                Tokens.reduceTransparency = true
+                compare(Tokens.material[name].a, 1, "reduce transparency wins over glass")
+                Tokens.reduceTransparency = false
+            }
+        }
+        Tokens.blurBehind = false
+        Tokens.dark = false
+    }
+
     function test_reduceMotionZeroesDurations() {
         verify(Tokens.motion.normal > 0)
         Tokens.reduceMotion = true

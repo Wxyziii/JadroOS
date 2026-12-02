@@ -3,8 +3,9 @@
 import QtQuick
 import JadroOS.DesignSystem
 
-Rectangle {
+GlassSurface {
     id: surface
+    edges: false
     implicitHeight: Tokens.size.menuBarHeight
     color: Tokens.material.bar
 
