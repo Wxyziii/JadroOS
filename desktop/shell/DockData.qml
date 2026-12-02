@@ -145,6 +145,11 @@ Item {
     }
     Component.onCompleted: refreshWindows()
 
+    readonly property var currentDesktop: desktopInfo.currentDesktop
+    TaskManager.VirtualDesktopInfo {
+        id: desktopInfo
+    }
+
     // The shell's own windows (About) aren't Dock apps.
     property list<string> shellAppIds: ["org.quickshell"]
 
@@ -166,7 +171,12 @@ Item {
                 appName: entry ? entry.name : (role(index, TaskManager.AbstractTasksModel.AppName) ?? ""),
                 icon: entry ? entry.icon : "",
                 active: role(index, TaskManager.AbstractTasksModel.IsActive) === true,
-                minimized: role(index, TaskManager.AbstractTasksModel.IsMinimized) === true
+                minimized: role(index, TaskManager.AbstractTasksModel.IsMinimized) === true,
+                fullScreen: role(index, TaskManager.AbstractTasksModel.IsFullScreen) === true,
+                maximized: role(index, TaskManager.AbstractTasksModel.IsMaximized) === true,
+                screen: role(index, TaskManager.AbstractTasksModel.ScreenGeometry) ?? Qt.rect(0, 0, 0, 0),
+                onAllDesktops: role(index, TaskManager.AbstractTasksModel.IsOnAllVirtualDesktops) === true,
+                desktops: Array.from(role(index, TaskManager.AbstractTasksModel.VirtualDesktops) ?? [])
             })
         }
         windows = list
