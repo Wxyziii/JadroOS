@@ -56,7 +56,7 @@ mkdir -- "$scratch/staged"
 "$scratch/platform/session/install-system" --destdir "$scratch/staged" --revision "$revision" ||
     fail "Runtime staging failed. Use a revision that includes the deploy installer."
 
-for dependency in kwin_wayland Xwayland quickshell busctl loginctl dbus-monitor stdbuf plasma-apply-colorscheme; do
+for dependency in kwin_wayland Xwayland quickshell busctl loginctl plasma-apply-colorscheme; do
     command -v "$dependency" >/dev/null ||
         fail "Missing $dependency. See the Arch dependency list in platform/session/README.md."
 done

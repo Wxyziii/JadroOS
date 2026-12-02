@@ -75,26 +75,33 @@ stage_default() {
 
 kwinrc="$profile/kwinrc"
 managed=$(read_setting "$kwinrc" JadroOS ManageMinimizeEffect)
-if [[ $managed == unset ]]; then
-    lamp=$(read_setting "$kwinrc" Plugins magiclampEnabled)
-    squash=$(read_setting "$kwinrc" Plugins squashEnabled)
-    jadro=$(read_setting "$kwinrc" Plugins org.jadroos.minimizeEnabled)
-    duration=$(read_setting "$kwinrc" Effect-magiclamp AnimationDuration)
-    # PR #32 wrote this exact Scale preset without a management marker.
-    # Leave partial selections, custom duration and all opted-out profiles alone.
-    if [[ $duration == unset ]] &&
-        { [[ $lamp == unset && $squash == unset && $jadro == unset ]] ||
-          [[ $lamp == false && $squash == false && $jadro == true ]]; }; then
-        temp=$(mktemp -- "$profile/.default.XXXXXXXX")
-        cp --preserve=mode -- "$kwinrc" "$temp"
-        stage_default Plugins squashEnabled
-        stage_default Plugins magiclampEnabled
-        stage_default Plugins org.jadroos.minimizeEnabled
-        stage_default Effect-magiclamp AnimationDuration
+lamp=$(read_setting "$kwinrc" Plugins magiclampEnabled)
+squash=$(read_setting "$kwinrc" Plugins squashEnabled)
+jadro=$(read_setting "$kwinrc" Plugins org.jadroos.minimizeEnabled)
+
+# The shell already enforces this selection for managed profiles. Align
+# their startup defaults and continue to recognize the two unmarked legacy presets.
+if [[ $managed == unset && $(read_setting "$kwinrc" Effect-magiclamp AnimationDuration) == unset ]] &&
+    { [[ $lamp == unset && $squash == unset && $jadro == unset ]] ||
+      [[ $lamp == false && $squash == false && $jadro == true ]]; }; then
+    migrate_motion=true
+elif kreadconfig6 --file "$kwinrc" --group JadroOS --key ManageMinimizeEffect --type bool &&
+    [[ $lamp != false || $squash != false || $jadro != true ]]; then
+    migrate_motion=true
+else
+    migrate_motion=false
+fi
+if [[ $migrate_motion == true ]]; then
+    temp=$(mktemp -- "$profile/.default.XXXXXXXX")
+    cp --preserve=mode -- "$kwinrc" "$temp"
+    stage_default Plugins squashEnabled
+    stage_default Plugins magiclampEnabled
+    stage_default Plugins org.jadroos.minimizeEnabled
+    if [[ $managed == unset ]]; then
         stage_default JadroOS ManageMinimizeEffect
-        mv -T -- "$temp" "$kwinrc"
-        temp=
     fi
+    mv -T -- "$temp" "$kwinrc"
+    temp=
 fi
 
 # A customized Overview binding or an explicit effect selection belongs to the

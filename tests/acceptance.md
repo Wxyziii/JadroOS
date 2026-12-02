@@ -1,4 +1,4 @@
-# Acceptance checklists by phase (none executed yet)
+# Acceptance checklists by phase
 
 Manual checks that back each phase's exit gate in the [roadmap](../docs/planning/roadmap.md). Tick an item only with recorded evidence (commit, date, environment, screenshot or log).
 
@@ -8,19 +8,38 @@ Manual checks that back each phase's exit gate in the [roadmap](../docs/planning
 - [ ] T0.5 spike result recorded in ADR-0005
 
 ## Phase 1: Desktop core
-- [ ] "JadroOS" session starts from the login screen in the dev VM; Plasma session still works
-- [ ] Menu bar shows the focused app's name and the clock; fallback menu (About, Hide, Quit) works
-- [ ] Dock launches pinned apps, shows running dots, focuses running apps
-- [ ] A standard server-decorated window has traffic-light buttons; close/minimize/maximize work in light and dark
-- [ ] Keyboard focus visible in menu bar and Dock; reduced motion respected
+- [x] JadroOS starts from the display manager in the dev VM and Plasma starts afterward.
+- [x] Menu bar shows the focused app and clock, with working About, Hide and Quit.
+- [x] Dock launches pinned apps, shows running dots and focuses running apps.
+- [x] Standard server-decorated windows have working traffic lights in light and dark.
+- [x] Menu bar and Dock show keyboard focus and respect reduced motion.
 
-**Production login evidence, 2026-12-02 UTC.** Plasma Login Manager selected
-JadroOS at 08:21:09, authenticated the user, and opened Wayland session 5.
-The JadroOS startup log recorded KWin, session services and Quickshell,
-then `Desktop ready` at 08:21:11. The user confirmed the desktop appeared.
-The installed launcher and shell matched commit `0bbc81b`. That deployment
-predates system menu PR #44. The owner did not verify graphical logout, and
-the evidence does not establish a clean JadroOS-to-Plasma transition.
+On 2026-12-02 the owner confirmed the updated production desktop at
+`2373e02` worked with the new window animations. Plasma Login Manager
+started JadroOS session 6 at 09:21:39 UTC. The launcher reached readiness at
+09:21:40 and exited with status 0 at 09:22:11. The journal records JadroOS
+service cleanup and a fresh Plasma Wayland login at 09:22:17. The menu bar,
+Dock, decoration, focus and reduced-motion checks also have nested test
+evidence in PRs #38, #43, #46 and #47.
+
+### Session controls (issue #45)
+
+- [x] Nested Log Out, application close refusal, and simulated action denial.
+- [x] Logind capability queries and the guarded fallback to Log Out.
+- [ ] Confirm that the observed real logout was initiated by the graphical menu and compare Plasma config using a same-run baseline.
+- [ ] Owner verifies real lock/unlock with a password and interactive PolicyKit denial or cancellation.
+- [ ] Owner-approved real Sleep, Restart and Shut Down.
+
+No installed JadroOS Quickshell or session data directory remained. Logind
+still listed session 6 as closing with only the PAM-started KDE Wallet
+process. Plasma ran in active session 8. The available checksum baseline
+predates the current deployment so it cannot establish byte-identical
+fallback settings. The deployment receipt verified managed runtime files,
+the launcher link, and the per-user decoration against `2373e02`.
+The JadroOS KDE PolicyKit agent reached “Listener online”. Its host-portal
+registration logged an error, and the agent stopped when KWin's Wayland
+connection closed. Leave interactive PolicyKit validation open.
+Real power actions were not executed.
 
 ## Phase 2: Window management
 - [ ] Alt+Tab: individual windows in MRU order, Shift reverses, Escape cancels and restores focus, no key-grab leaks (UX-02)

@@ -39,6 +39,7 @@ if [[ $custom_minimize == 1 ]]; then
     custom_kwinrc="$XDG_CONFIG_HOME/jadroos/kwinrc"
     cp -- "$repo/platform/session/defaults/kwinrc" "$custom_kwinrc"
     kwriteconfig6 --file "$custom_kwinrc" --group JadroOS --key ManageMinimizeEffect false
+    kwriteconfig6 --file "$custom_kwinrc" --group Plugins --key org.jadroos.minimizeEnabled false
     kwriteconfig6 --file "$custom_kwinrc" --group Plugins --key magiclampEnabled false
     kwriteconfig6 --file "$custom_kwinrc" --group Plugins --key squashEnabled true
     kwriteconfig6 --file "$custom_kwinrc" --group Effect-magiclamp --key AnimationDuration 725
@@ -181,23 +182,13 @@ if [[ $custom_minimize == 1 ]]; then
     printf 'Explicit Squash selection and custom timing survived the shell appearance change.\n'
 else
     for ((attempt = 0; attempt < 60; attempt++)); do
-        [[ $(appearance minimizeEffect) != magiclamp ]] || break
+        [[ $(appearance minimizeEffect) != org.jadroos.minimize ]] || break
         sleep 0.1
     done
-    [[ $(appearance minimizeEffect) == magiclamp ]]
-    expect_effect magiclamp
-    for ((attempt = 0; attempt < 50; attempt++)); do
-        [[ $(config_value Effect-magiclamp AnimationDuration) != 200 ]] || break
-        sleep 0.1
-    done
-    [[ $(config_value Effect-magiclamp AnimationDuration) == 200 ]]
+    [[ $(appearance minimizeEffect) == org.jadroos.minimize ]]
+    expect_effect org.jadroos.minimize
+    [[ $(config_value Effect-magiclamp AnimationDuration) == unset ]]
     for reduced in true false; do
-        selected=magiclamp
-        other=org.jadroos.minimize
-        if [[ $reduced == true ]]; then
-            selected=org.jadroos.minimize
-            other=magiclamp
-        fi
         appearance reduceMotion "$reduced" >/dev/null
         for ((attempt = 0; attempt < 60; attempt++)); do
             [[ $(appearance compositorReduceMotion) != "$reduced" ]] || break
@@ -212,17 +203,12 @@ else
         else
             [[ $(kde_value KDE AnimationDurationFactor) == 0.5 ]]
         fi
-        [[ $(config_value Plugins "${selected}Enabled") == true ]]
-        [[ $(config_value Plugins "${other}Enabled") == false ]]
+        [[ $(config_value Plugins org.jadroos.minimizeEnabled) == true ]]
+        [[ $(config_value Plugins magiclampEnabled) == false ]]
         [[ $(config_value Plugins squashEnabled) == false ]]
-        expect_effect "$selected"
+        expect_effect org.jadroos.minimize
     done
-    for ((attempt = 0; attempt < 50; attempt++)); do
-        [[ $(config_value Effect-magiclamp AnimationDuration) != 200 ]] || break
-        sleep 0.1
-    done
-    [[ $(config_value Effect-magiclamp AnimationDuration) == 200 ]]
-    printf 'Magic Lamp uses the configured animation speed and restores it after Reduce Motion.\n'
+    printf 'JadroOS window motion stays active and KDE speed is restored after Reduce Motion.\n'
 fi
 desktop_property() {
     qdbus6 org.kde.KWin /VirtualDesktopManager "org.kde.KWin.VirtualDesktopManager.$1"

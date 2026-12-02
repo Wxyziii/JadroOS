@@ -21,14 +21,11 @@ QmlPath=kwin/outline/jadroos/outline.qml
 org.jadroos.snapEnabled=true
 org.jadroos.missioncontrolEnabled=true
 overviewEnabled=false
-org.jadroos.minimizeEnabled=false
+org.jadroos.minimizeEnabled=true
 squashEnabled=false
-magiclampEnabled=true
+magiclampEnabled=false
 blurEnabled=false
 wobblywindowsEnabled=false
-
-[Effect-magiclamp]
-AnimationDuration=400
 
 [JadroOS]
 ManageMinimizeEffect=true

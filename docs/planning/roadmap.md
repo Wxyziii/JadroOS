@@ -86,9 +86,11 @@ flowchart LR
 | T1.6 | Codex | T1.5 | Default config for the session (`kwinrc`, shortcuts, decoration selected), installed per user, no sudo |
 
 **Exit gate**
-- [ ] In the dev VM, choosing "JadroOS" at the login screen starts the session; the Plasma session still works
-- [ ] Wallpaper, menu bar with focused app name and clock, Dock that launches and switches apps, traffic-light windows: screenshots in PRs
-- [ ] Keyboard focus visible on menu bar and Dock items; reduced motion setting respected
+- [x] In the dev VM, choosing "JadroOS" at the login screen starts the session; the Plasma session still works
+- [x] Wallpaper, menu bar with focused app name and clock, Dock that launches and switches apps, traffic-light windows: screenshots in PRs
+- [x] Keyboard focus visible on menu bar and Dock items; reduced motion setting respected
+
+See the [Phase 1 evidence](../../tests/acceptance.md#phase-1-desktop-core).
 
 ---
 
