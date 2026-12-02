@@ -43,7 +43,7 @@ cmake -S desktop/compositor/decoration -B build/decoration -G Ninja && cmake --b
 desktop/compositor/effects/tests/nested/minimize-test.sh [--dark] [output-dir]
 ```
 
-The decoration's `dev/run-nested.sh` makes `org.jadroos.minimize` available from the repo and enables Magic Lamp in its `kwinrc`. The test checks:
+The decoration's `dev/run-nested.sh` makes `org.jadroos.minimize` available from the repo and enables it in its `kwinrc`. The test checks:
 - **Effects:** only the JadroOS effect is loaded, with and without Reduce motion.
 - **Icons:** KWin's icon rectangle equals the Dock icon, for an unpinned app (test windows), a pinned app (System Settings) and two windows of one app.
 - **Movement:** mid-way frames show the window smaller and closer to its icon, and it never reappears on its way in. Clicking the Dock icon brings it back to its exact place.
