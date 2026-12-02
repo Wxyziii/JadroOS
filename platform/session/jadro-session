@@ -49,7 +49,22 @@ if [[ ${1:-} == --desktop ]]; then
     if kreadconfig6 --file kwinrc --group JadroOS --key ManageMinimizeEffect --type bool; then
         JADRO_MANAGE_MINIMIZE_EFFECT=true
     fi
-    export JADRO_MANAGE_MINIMIZE_EFFECT QT_QPA_PLATFORM=wayland
+    # Real power and lock actions remain opt-in until owner acceptance.
+    JADRO_SESSION_CONTROL=exit
+    if [[ $(kreadconfig6 --file kwinrc --group JadroOS --key SessionControl) == logind ]]; then
+        real_session=$(timeout 5s loginctl show-session self -p Id --value) || real_session=
+        if [[ -n ${XDG_SESSION_ID:-} && $real_session == "$XDG_SESSION_ID" ]] &&
+            [[ $(timeout 5s loginctl show-session "$real_session" -p Active --value) == yes ]] &&
+            [[ $(timeout 5s loginctl show-session "$real_session" -p Type --value) == wayland ]] &&
+            timeout 5s systemctl --user is-active --quiet plasma-polkit-agent.service &&
+            timeout 5s busctl --system --timeout=3s status org.freedesktop.login1 >/dev/null; then
+            JADRO_SESSION_CONTROL=logind
+        else
+            log "logind controls unavailable: expected the active login session, logind and PolicyKit. Keeping Log Out available."
+        fi
+    fi
+    export JADRO_SESSION_CONTROL JADRO_MANAGE_MINIMIZE_EFFECT QT_QPA_PLATFORM=wayland
+    log "Session control: $JADRO_SESSION_CONTROL."
     log "Starting Quickshell."
     quickshell --path "$shell_config" &
     shell_pid=$!
@@ -77,7 +92,9 @@ if startup_log=$(umask 077; mkdir -p -- "$log_dir" && mktemp -- "$log_dir/.start
     fi
     export startup_log
 fi
-log "Starting JadroOS (session ${XDG_SESSION_ID:-unknown})."
+revision=checkout
+[[ ! -r $root/REVISION ]] || read -r revision < "$root/REVISION"
+log "Starting JadroOS (session ${XDG_SESSION_ID:-unknown}, revision $revision)."
 [[ -z ${WAYLAND_DISPLAY:-} && -z ${DISPLAY:-} && -z ${WAYLAND_SOCKET:-} ]] ||
     fail "Log out of the current desktop and select JadroOS at the login screen."
 [[ -d ${XDG_RUNTIME_DIR:-} ]] || fail "A login session with a user runtime directory is required."
@@ -89,7 +106,7 @@ fi
     fail "Cannot read the shell or design-system module under $root/desktop. Reinstall with platform/session/install-system."
 [[ -r /usr/lib/qt6/qml/org/kde/taskmanager/qmldir ]] ||
     fail "Install plasma-workspace for org.kde.taskmanager."
-for dependency in kwin_wayland Xwayland quickshell dbus-update-activation-environment busctl systemctl kreadconfig6 kwriteconfig6 dbus-send flock; do
+for dependency in kwin_wayland Xwayland quickshell dbus-update-activation-environment busctl loginctl systemctl kreadconfig6 kwriteconfig6 dbus-send dbus-monitor stdbuf plasma-apply-colorscheme flock; do
     command -v "$dependency" >/dev/null || fail "Missing $dependency. See platform/session/README.md."
 done
 owner=$(busctl --user --timeout=5s call org.freedesktop.DBus /org/freedesktop/DBus \
@@ -111,6 +128,10 @@ mission_control="$root/desktop/compositor/effects/org.jadroos.missioncontrol"
    -r $mission_control/contents/ui/main.qml && -r $mission_control/contents/ui/ScreenView.qml &&
    -r $mission_control/contents/ui/MissionControlView.qml && -r $mission_control/contents/ui/layout.js ]] ||
     fail "Install the KWin Mission Control effect. See platform/session/README.md."
+
+schemes="$root/desktop/design-system/kde"
+[[ -r $schemes/JadroOSLight.colors && -r $schemes/JadroOSDark.colors ]] ||
+    fail "Install the JadroOS color schemes with platform/session/install-system."
 
 # KWin and its shell share a profile. Leave the user manager's config path alone.
 XDG_CONFIG_HOME=$(timeout 10s "$script_dir/install-defaults") ||
@@ -159,7 +180,8 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 # KWin resolves package IDs and outline QML relative to its data directories.
-mkdir -p -- "$session_data/kwin/tabbox" "$session_data/kwin/outline/jadroos" "$session_data/kwin/effects"
+mkdir -p -- "$session_data/kwin/tabbox" "$session_data/kwin/outline/jadroos" "$session_data/kwin/effects" "$session_data/color-schemes"
+ln -s -- "$schemes/"{JadroOSLight,JadroOSDark}.colors "$session_data/color-schemes/"
 ln -s -- "$switcher" "$session_data/kwin/tabbox/org.jadroos.switcher"
 ln -s -- "$outline/outline.qml" "$outline/OutlineView.qml" "$session_data/kwin/outline/jadroos/"
 ln -s -- "$minimize" "$mission_control" "$session_data/kwin/effects/"

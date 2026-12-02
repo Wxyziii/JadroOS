@@ -7,19 +7,34 @@ fail() { printf 'install-system: %s\n' "$*" >&2; exit 1; }
 session=$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")
 root=$(realpath -- "$session/../..")
 dest=
-case $# in
-    0) (( EUID == 0 )) || fail "Run as root to install the system session." ;;
-    2)
-        [[ $1 == --destdir && $2 == /* && -d $2 ]] || fail "Use --destdir with an existing absolute staging directory."
-        dest=$(realpath -- "$2")
-        [[ $dest != / ]] || fail "Use a dedicated staging directory."
-        ;;
-    *) fail "Usage: install-system [--destdir DIRECTORY]" ;;
-esac
+revision=unknown
+while (( $# > 0 )); do
+    case $1 in
+        --destdir)
+            [[ ${2:-} == /* && -d $2 ]] || fail "Use an existing absolute staging directory."
+            dest=$(realpath -- "$2")
+            [[ $dest != / ]] || fail "Use a dedicated staging directory."
+            ;;
+        --revision)
+            [[ ${2:-} =~ ^[0-9a-f]{40}$ ]] || fail "Use a full Git commit ID."
+            revision=$2
+            ;;
+        *) fail "Usage: install-system [--destdir DIRECTORY] [--revision COMMIT]" ;;
+    esac
+    shift 2
+done
+[[ -n $dest ]] || (( EUID == 0 )) || fail "Run as root to install the system session."
 runtime="$dest/usr/local/share/jadroos"
+manifest=$(mktemp)
+trap 'rm -f -- "$manifest"' EXIT
+
+record_file() {
+    local path=$1
+    (cd "${dest:-/}" && sha256sum -- "${path#"$dest/"}") >> "$manifest"
+}
 
 install_tree() {
-    local tree=$1 source="$root/$1" entry
+    local tree=$1 source="$root/$1" entry target
     [[ -d $source ]] || fail "Missing runtime tree: $tree"
     [[ -z $(find "$source" ! -type d ! -type f -print -quit) ]] ||
         fail "Unexpected file type in $tree."
@@ -29,7 +44,9 @@ install_tree() {
         if [[ -d $entry ]]; then
             install -d -m 0755 -- "$runtime/$tree${entry#"$source"}"
         else
-            install -m 0644 -- "$entry" "$runtime/$tree${entry#"$source"}"
+            target="$runtime/$tree${entry#"$source"}"
+            install -m 0644 -- "$entry" "$target"
+            record_file "$target"
         fi
     done < <(find "$source" -print0)
 }
@@ -46,4 +63,14 @@ install -m 0644 -- "$session/defaults/"{kwinrc,kglobalshortcutsrc} "$runtime/pla
 install -d -m 0755 -- "$dest/usr/local/bin"
 ln -sfn -- /usr/local/share/jadroos/platform/session/jadro-session "$dest/usr/local/bin/jadro-session"
 install -Dm0644 -- "$session/jadroos.desktop" "$dest/usr/share/wayland-sessions/jadroos.desktop"
-printf 'Installed JadroOS Wayland session under %s\n' "${dest:-/}"
+for file in "$runtime/desktop/compositor/outline/"{outline.qml,OutlineView.qml} \
+    "$runtime/platform/session/"{jadro-session,install-defaults} \
+    "$runtime/platform/session/defaults/"{kwinrc,kglobalshortcutsrc} \
+    "$dest/usr/share/wayland-sessions/jadroos.desktop"; do
+    record_file "$file"
+done
+(cd "${dest:-/}" && sha256sum --check --quiet "$manifest")
+install -m 0644 -- "$manifest" "$runtime/runtime.sha256"
+printf '%s\n' "$revision" > "$manifest"
+install -m 0644 -- "$manifest" "$runtime/REVISION"
+printf 'Installed JadroOS Wayland session revision %s under %s\n' "$revision" "${dest:-/}"

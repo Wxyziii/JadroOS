@@ -14,6 +14,14 @@ Manual checks that back each phase's exit gate in the [roadmap](../docs/planning
 - [ ] A standard server-decorated window has traffic-light buttons; close/minimize/maximize work in light and dark
 - [ ] Keyboard focus visible in menu bar and Dock; reduced motion respected
 
+**Production login evidence, 2026-12-02 UTC.** Plasma Login Manager selected
+JadroOS at 08:21:09, authenticated the user, and opened Wayland session 5.
+The JadroOS startup log recorded KWin, session services and Quickshell,
+then `Desktop ready` at 08:21:11. The user confirmed the desktop appeared.
+The installed launcher and shell matched commit `0bbc81b`. That deployment
+predates system menu PR #44. The owner did not verify graphical logout, and
+the evidence does not establish a clean JadroOS-to-Plasma transition.
+
 ## Phase 2: Window management
 - [ ] Alt+Tab: individual windows in MRU order, Shift reverses, Escape cancels and restores focus, no key-grab leaks (UX-02)
 - [ ] Snapping by edge drag, keyboard, and the green-button layout popup
