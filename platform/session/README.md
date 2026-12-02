@@ -73,29 +73,22 @@ import path. These paths are scoped to the JadroOS process tree.
 The launcher exposes `desktop/compositor/effects/org.jadroos.minimize` as
 `kwin/effects/org.jadroos.minimize` in its temporary data directory. It is
 discovered by KWin as a KPackage. The directory is removed at session exit.
-New profiles start with KWin's Magic Lamp at 400 ms at normal KDE speed. With Reduce Motion,
-Quickshell switches KWin to the JadroOS 150 ms cross-fade. The Dock publishes
-the target icon geometry to KWin for both pinned and running apps. Magic
-Lamp uses the pointer when there is no Dock target. Squash, Magic Lamp and
-the JadroOS effect share KWin's exclusive minimize category.
+The default JadroOS effect moves minimize and restore to and from the Dock
+icon over 400 ms. Without an icon it uses the bottom center of the screen.
+It also animates window open and close over 200 ms. Reduce Motion uses a
+150 ms cross-fade in place.
 
-The installer migrates profiles with no minimize selection or the exact
-three-key Scale preset shipped in PR #32, provided there is no custom
-Magic Lamp duration or explicit management setting. These profiles get
-`[JadroOS] ManageMinimizeEffect=true`. The old defaults contain no marker, so
-an intentional choice identical to the old preset is indistinguishable.
-To keep that choice, set `ManageMinimizeEffect=false` in the JadroOS profile
-before its first upgraded login. Existing partial selections, custom timing
-and explicit opt-outs remain user-managed. To customize a managed profile,
-log out and set `ManageMinimizeEffect=false` before editing KWin's effect keys.
+The installer updates managed profiles, including those that previously
+selected Magic Lamp. It also recognizes the unmarked legacy Scale preset
+and profiles with no minimize selection. Existing custom selections and
+explicit opt-outs remain user-managed. The installer leaves legacy duration
+values in place for users who later opt out. To customize the selection,
+log out and set `[JadroOS] ManageMinimizeEffect=false` before editing the
+effect keys in the JadroOS profile.
 
-KWin and Quickshell share the JadroOS profile. In managed profiles the shell
-writes its Reduce Motion choice with `kwriteconfig6`, then uses the
-session's D-Bus connection to unload competing effects before loading the
-selected one. It leaves the configured Magic Lamp duration alone. Arch's
-`kconfig` supplies the read/write tools, `dbus` supplies `dbus-send`, and
-`util-linux` supplies the profile install lock (`flock`). Stock Plasma
-uses its own config and does not inherit the JadroOS package path.
+KWin and Quickshell share the JadroOS profile. Quickshell writes Reduce
+Motion using KConfig and reloads the effect over the session bus. Stock
+Plasma uses its own config and package paths.
 
 ### Mission Control and existing profiles
 
@@ -170,17 +163,13 @@ older private-mode copies. Stock Plasma's login entry stays installed.
 
 The launcher exposes the generated JadroOS Light and Dark schemes under
 `color-schemes/` in the session data directory. Quickshell applies them with
-`plasma-apply-colorscheme` from `plasma-workspace`. It uses `dbus-monitor`
-from `dbus` and `stdbuf` from `coreutils` to follow animation changes.
-The session uses its own KDE configuration profile.
+`plasma-apply-colorscheme` from `plasma-workspace`. The session uses its own KDE configuration profile.
 
-Managed Magic Lamp duration follows 400 ms multiplied by KDE's current
-`AnimationDurationFactor`. Instant speed disables Magic Lamp. Reduce Motion
-loads the JadroOS fade and sets KDE animation speed to zero. The shell saves
-the previous factor in `[JadroOS] SavedAnimationDurationFactor` and restores
-it when Reduce Motion is disabled if KDE's speed has not changed meanwhile.
-A profile that manages its own minimize effect keeps its selection and
-custom duration.
+The JadroOS effect follows KDE's animation speed for normal window motion.
+Reduce Motion uses a fade and sets KDE animation speed to zero. The shell
+saves the previous factor in `[JadroOS] SavedAnimationDurationFactor` and
+restores it if KDE's speed was not changed meanwhile. A profile that manages
+its own minimize effect keeps its selection and timing.
 
 ### System menu and logind
 
@@ -302,9 +291,9 @@ KWin rendering backend, refresh rate, output scale and global animation-speed
 setting. With KDE animation speed at its default, capture repeated minimize
 and restore cycles at the display's native refresh rate. Measure elapsed
 time and frame pacing or dropped frames from a compositor trace or a
-high-frame-rate recording. Compare with the 400 ms Magic Lamp and 150 ms
-reduced-motion cross-fade targets. Magic Lamp uses its configured duration
-directly. Repeat under normal desktop activity and
+high-frame-rate recording. Compare with the JadroOS targets of 400 ms for
+minimize/restore and 150 ms for reduced-motion fades. Repeat under normal
+desktop activity and
 report sample count and supported GPU measurements.
 
 Check reversal mid-animation, reduced motion, pinned and running app

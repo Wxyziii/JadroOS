@@ -128,13 +128,36 @@ kwriteconfig6 --file "$scale/kwinrc" --group Plugins --key org.jadroos.minimizeE
 kwriteconfig6 --file "$scale/kwinrc" --group Plugins --key squashEnabled false
 kwriteconfig6 --file "$scale/kwinrc" --group Plugins --key magiclampEnabled false
 XDG_CONFIG_HOME="$scratch/scale" "$installer" >/dev/null
-[[ $(setting "$scale/kwinrc" magiclampEnabled) == true ]]
-[[ $(setting "$scale/kwinrc" org.jadroos.minimizeEnabled) == false ]]
+[[ $(setting "$scale/kwinrc" magiclampEnabled) == false ]]
+[[ $(setting "$scale/kwinrc" org.jadroos.minimizeEnabled) == true ]]
+
+# A previously managed Magic Lamp profile adopts window motion. Keep the
+# inactive duration and unrelated preferences in case the user opts out later.
+managed="$scratch/managed/jadroos"
+mkdir -p -- "$managed"
+cat > "$managed/kwinrc" <<'EOF'
+[JadroOS]
+ManageMinimizeEffect=true
+[Plugins]
+org.jadroos.minimizeEnabled=false
+magiclampEnabled=true
+squashEnabled=false
+overviewEnabled=false
+[Effect-magiclamp]
+AnimationDuration=725
+EOF
+XDG_CONFIG_HOME="$scratch/managed" "$installer" >/dev/null
+[[ $(setting "$managed/kwinrc" org.jadroos.minimizeEnabled) == true ]]
+[[ $(setting "$managed/kwinrc" magiclampEnabled) == false ]]
+[[ $(kreadconfig6 --file "$managed/kwinrc" --group Effect-magiclamp --key AnimationDuration) == 725 ]]
+managed_hash=$(sha256sum "$managed/kwinrc")
+XDG_CONFIG_HOME="$scratch/managed" "$installer" >/dev/null
+[[ $(sha256sum "$managed/kwinrc") == "$managed_hash" ]]
 
 # Fail after Overview is staged but before Mission Control can be enabled.
 legacy_overview="$scratch/legacy-overview/jadroos"
 mkdir -p -- "$legacy_overview"
-printf '[JadroOS]\nManageMinimizeEffect=true\n' > "$legacy_overview/kwinrc"
+printf '[JadroOS]\nManageMinimizeEffect=true\n[Plugins]\norg.jadroos.minimizeEnabled=true\nmagiclampEnabled=false\nsquashEnabled=false\n' > "$legacy_overview/kwinrc"
 printf '[kwin]\nOverview=Meta+W,Meta+W,Übersicht umschalten\n' > "$legacy_overview/kglobalshortcutsrc"
 original=$(sha256sum -- "$legacy_overview/"{kwinrc,kglobalshortcutsrc})
 must_fail 'Cannot set [Plugins] org.jadroos.missioncontrolEnabled' env PATH="$scratch/bin:$PATH" \
@@ -153,12 +176,12 @@ done
 for pid in "${pids[@]}"; do
     wait "$pid"
 done
-[[ $(setting "$legacy/kwinrc" org.jadroos.minimizeEnabled) == false ]]
+[[ $(setting "$legacy/kwinrc" org.jadroos.minimizeEnabled) == true ]]
 [[ $(setting "$legacy/kwinrc" squashEnabled) == false ]]
-[[ $(setting "$legacy/kwinrc" magiclampEnabled) == true ]]
+[[ $(setting "$legacy/kwinrc" magiclampEnabled) == false ]]
 [[ $(setting "$legacy/kwinrc" org.jadroos.missioncontrolEnabled) == true ]]
 [[ $(setting "$legacy/kwinrc" overviewEnabled) == false ]]
-[[ $(kreadconfig6 --file "$legacy/kwinrc" --group Effect-magiclamp --key AnimationDuration) == 400 ]]
+[[ -z $(kreadconfig6 --file "$legacy/kwinrc" --group Effect-magiclamp --key AnimationDuration) ]]
 [[ $(kreadconfig6 --file "$legacy/kwinrc" --group JadroOS --key ManageMinimizeEffect) == true ]]
 [[ $(setting "$legacy/kwinrc" org.jadroos.snapEnabled) == false ]]
 [[ $(setting "$legacy/kwinrc" blurEnabled) == true ]]

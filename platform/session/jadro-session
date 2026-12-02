@@ -106,7 +106,7 @@ fi
     fail "Cannot read the shell or design-system module under $root/desktop. Reinstall with platform/session/install-system."
 [[ -r /usr/lib/qt6/qml/org/kde/taskmanager/qmldir ]] ||
     fail "Install plasma-workspace for org.kde.taskmanager."
-for dependency in kwin_wayland Xwayland quickshell dbus-update-activation-environment busctl loginctl systemctl kreadconfig6 kwriteconfig6 dbus-send dbus-monitor stdbuf plasma-apply-colorscheme flock; do
+for dependency in kwin_wayland Xwayland quickshell dbus-update-activation-environment busctl loginctl systemctl kreadconfig6 kwriteconfig6 dbus-send plasma-apply-colorscheme flock; do
     command -v "$dependency" >/dev/null || fail "Missing $dependency. See platform/session/README.md."
 done
 owner=$(busctl --user --timeout=5s call org.freedesktop.DBus /org/freedesktop/DBus \

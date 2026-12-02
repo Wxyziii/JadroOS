@@ -11,8 +11,8 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 ### Up next
 | Who | Next ticket(s) | Notes |
 |---|---|---|
-| Owner | Phase 1 display-manager acceptance | Production login confirmed. Verify graphical logout and fresh Plasma fallback after the combined update. |
-| Codex | Production deployment and session integration | Issues #42 and #45. T3.1 follows the Phase 1 exit gate. |
+| Owner | Issue #45 real session controls | Menu-origin confirmation, same-run config comparison, lock, PolicyKit and approved power checks |
+| Codex | T2.4 production window motion and T3.1 | Issue #48 alignment and Spotlight contract |
 | Claude | System menu and animations | Coordinate the combined deployment |
 
 ## Status
@@ -41,8 +41,8 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T1.5 Display-manager login repair | Codex | done | PR #43 |
 | T1.6 Session defaults | Codex | done | PR #16 |
 | System menu and session controls (UI, mock and session adapters) | Claude | done | PR #44 |
-| Production colors and deploy tooling | Codex | in review | PR #46 (issue #42) |
-| Production session controls | Codex | in review | PR #46 (issue #45) |
+| Production colors and deploy tooling | Codex | done | PR #46 (issue #42) |
+| Production session controls | Codex | blocked (owner session-control checks) | PR #46 (issue #45) |
 
 ### Phase 2: Window management
 | Ticket | Owner | Status | PR |
@@ -50,7 +50,8 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T2.1 Alt+Tab switcher | Claude | done | PR #23 (session integration in #25) |
 | T2.2 Snap KWin script | Codex | done | PR #19 |
 | T2.3 Snap layout popup | Claude | done | PR #24 |
-| T2.4 Minimize-to-Dock | Claude | done | PR #31, PR #33 |
+| T2.4 Minimize-to-Dock | Claude | done | PRs #31 and #47 |
+| T2.4 production window motion defaults | Codex | in review | Issue #48 |
 | T2.5 Mission Control | Claude | done | PR #36 |
 | T2.5 Production session and CI | Codex | done | PR #38 (issue #35) |
 | T2.6 Workspace defaults + regression checklist | Codex | done | PR #20 |
