@@ -52,6 +52,14 @@ flock -x "$lock"
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 git -C "$repo" archive "$revision" | tar -xf - -C "$scratch"
+mkdir -- "$scratch/staged"
+"$scratch/platform/session/install-system" --destdir "$scratch/staged" --revision "$revision" ||
+    fail "Runtime staging failed. Use a revision that includes the deploy installer."
+
+for dependency in kwin_wayland Xwayland quickshell busctl loginctl dbus-monitor stdbuf plasma-apply-colorscheme; do
+    command -v "$dependency" >/dev/null ||
+        fail "Missing $dependency. See the Arch dependency list in platform/session/README.md."
+done
 
 versions=$(pacman -Q kwin kdecoration kcoreaddons qt6-base gcc cmake ninja) ||
     fail "Install the Arch decoration build dependencies in platform/session/README.md."
@@ -73,8 +81,6 @@ else
 fi
 
 if [[ $action == prepare ]]; then
-    mkdir -- "$scratch/staged"
-    "$scratch/platform/session/install-system" --destdir "$scratch/staged" --revision "$revision"
     printf 'Prepared and verified the staged runtime and decoration for %s.\n' "$revision"
     exit
 fi
