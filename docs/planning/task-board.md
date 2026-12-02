@@ -60,7 +60,8 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 ### Phase 3: Spotlight + AI handoff
 | Ticket | Owner | Status | PR |
 |---|---|---|---|
-| T3.1 Search contract | Codex | in review | PR #52, Search1 D-Bus contract and Spotlight mock fixtures |
+| T3.1 Search contract | Codex | done | PR #52 |
+| T3.1 Search1 private-bus tests | Codex | in review | PR #55 |
 | T3.2 Search service (Rust) | Codex | todo | |
 | T3.3 Spotlight UI | Claude | blocked (T3.1; [design proposal](../design/spotlight-ui.md) in review) | |
 | T3.4 Provider handoff adapter | Codex | todo | |

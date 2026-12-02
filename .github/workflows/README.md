@@ -5,7 +5,7 @@ runs in an Arch container on a GitHub-hosted runner.
 
 | Check | Commands |
 |---|---|
-| `repo` | `python3 scripts/check_repo.py`, `python3 desktop/design-system/generate_tokens.py --check`, `python3 -m unittest discover -s desktop/design-system/tests`, `python3 -m unittest discover -s protocols/search1/tests` |
+| `repo` | `python3 scripts/check_repo.py`, `python3 desktop/design-system/generate_tokens.py --check`, `python3 -m unittest discover -s desktop/design-system/tests`, `python3 -m unittest discover -s protocols/search1/tests`, `python3 -m unittest discover -s protocols/search1/wire-tests` |
 | `desktop` | `cmake -S . -B build -G Ninja`, `cmake --build build`, `bash scripts/lint_shell.sh` |
 | `decoration` | `cmake -S desktop/compositor/decoration -B build/decoration -G Ninja`, `cmake --build build/decoration`, `QT_QPA_PLATFORM=offscreen ctest --test-dir build/decoration --output-on-failure --no-tests=error` |
 | `services` | `cargo test --locked --offline --manifest-path services/policy/Cargo.toml` |
