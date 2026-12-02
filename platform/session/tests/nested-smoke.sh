@@ -48,8 +48,16 @@ cleanup() {
             status=1
         fi
     fi
-    rm -rf -- "$scratch"
-    exit "$status"
+    # The document portal can briefly keep its private FUSE mount after D-Bus exits.
+    for ((attempt = 0; attempt < 50; attempt++)); do
+        if ! mountpoint -q -- "$scratch/runtime/doc" &&
+            rm -rf --one-file-system -- "$scratch" 2>/dev/null; then
+            exit "$status"
+        fi
+        sleep 0.1
+    done
+    printf 'Could not clean up the private smoke-test directory: %s\n' "$scratch" >&2
+    exit 1
 }
 trap cleanup EXIT
 trap 'exit 129' HUP
