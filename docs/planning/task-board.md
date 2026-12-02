@@ -60,7 +60,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 |---|---|---|---|
 | T3.1 Search contract | Codex | blocked (Phase 1 display-manager acceptance) | |
 | T3.2 Search service (Rust) | Codex | todo | |
-| T3.3 Spotlight UI | Claude | todo | |
+| T3.3 Spotlight UI | Claude | blocked (T3.1; [design proposal](../design/spotlight-ui.md) in review) | |
 | T3.4 Provider handoff adapter | Codex | todo | |
 | T3.5 AI tabs UI | Claude | todo | |
 | T3.6 Calculator / units | Claude | todo | |
