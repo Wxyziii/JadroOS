@@ -211,3 +211,14 @@ Pinned apps that aren't installed are skipped and reported as `missingPins` in `
 - Every interactive item has an accessible name and visible keyboard focus; reduced motion and transparency respected.
 - How the shell gets the window list from KWin is decided by spike T0.5 (see ADR-0005).
 - The shell never reads lock-screen or other secure surfaces and never injects input.
+
+## Glass
+
+Menu bar, menus, Dock, Dock labels and session dialogs draw a `GlassSurface` and ask KWin to blur what is behind them (`BackgroundEffect.blurRegion`). The shell loads KWin's blur effect at start (`CompositorSettings.blurLoaded`) and sets `Tokens.blurBehind` only if KWin says it runs. Otherwise, or with Reduce transparency, surfaces are solid.
+
+```sh
+quickshell ipc --path desktop/shell/shell.qml call appearance reduceTransparency true
+quickshell ipc --path desktop/shell/shell.qml call appearance glass   # on | off
+```
+
+Not glass yet: window title bars, the About window, the Alt+Tab switcher and Mission Control labels. There is no refraction (bending light at the edges); that needs an own KWin effect.

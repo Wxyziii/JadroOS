@@ -37,6 +37,17 @@ PanelWindow { // qmllint disable uncreatable-type
     mask: Region {
         item: inputArea
     }
+    // Region items follow their geometry but not the slide's transform, so while the Dock is
+    // sliding or hidden nothing is blurred (a blurred ghost would stay where it was).
+    readonly property bool blurred: Tokens.blurBehind && slide.y === 0
+    BackgroundEffect.blurRegion: Region {
+        item: bar.blurred ? dock.panelItem : null
+        radius: Tokens.radius.xlarge
+        Region {
+            item: bar.blurred && dock.labelItem.visible ? dock.labelItem : null
+            radius: dock.labelItem.height / 2
+        }
+    }
 
     readonly property bool dockHidden: visibility.hidden
     // Untyped: qmllint's Quickshell types don't list the screen's geometry.

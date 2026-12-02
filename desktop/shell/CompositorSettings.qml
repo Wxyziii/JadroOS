@@ -40,6 +40,18 @@ Item {
     // The development launcher uses its own managed defaults.
     readonly property bool manageMinimize: Quickshell.env("JADRO_MANAGE_MINIMIZE_EFFECT") !== "false"
 
+    // KWin's blur runs, so surfaces can be glass. The session's defaults leave blur off, so the
+    // shell loads it at every start; it asks KWin whether that worked.
+    property bool blurLoaded: false
+    Process {
+        id: blurLoader
+        command: ["sh", "-c", "dbus-send --session --print-reply --dest=org.kde.KWin /Effects org.kde.kwin.Effects.loadEffect string:blur >/dev/null; "
+            + "dbus-send --session --print-reply --dest=org.kde.KWin /Effects org.kde.kwin.Effects.isEffectLoaded string:blur"]
+        stdout: StdioCollector {
+            onStreamFinished: settings.blurLoaded = text.includes("boolean true")
+        }
+    }
+
     property bool ready: false
     onReduceMotionChanged: {
         if (ready)
@@ -47,6 +59,7 @@ Item {
     }
     Component.onCompleted: {
         ready = true
+        blurLoader.running = true
         apply(false)
     }
 

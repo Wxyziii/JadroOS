@@ -102,7 +102,7 @@ Item {
             compare(panel.height, Tokens.size.dockIcon + 2 * Tokens.spacing.xs, "panel height stays; icons grow upward")
             const label = findChild(dock, "nameLabel")
             verify(label.visible)
-            compare(label.children[0].text, "Settings")
+            compare(findChild(label, "nameText").text, "Settings")
             verify(label.y + label.height <= slot(1).mapToItem(dock, 0, 0).y, "name label sits above the icon")
             mouseMove(dock.parent, 5, 5)
             tryCompare(slot(1), "size", Tokens.size.dockIcon, 1000)

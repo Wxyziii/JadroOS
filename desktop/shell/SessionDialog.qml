@@ -78,12 +78,10 @@ FocusScope {
         }
     }
 
-    Rectangle {
+    GlassSurface {
         anchors.fill: parent
         radius: Tokens.radius.large
         color: Tokens.material.popover
-        border.width: Tokens.size.hairline
-        border.color: Tokens.color.separator
     }
 
     Column {
@@ -119,7 +117,8 @@ FocusScope {
             wrapMode: Text.Wrap
             visible: text.length > 0
             text: dialog.message
-            color: Tokens.color.secondaryLabel
+            // Gray text is too faint when something dark or busy is behind the glass.
+            color: Tokens.blurBehind ? Tokens.color.label : Tokens.color.secondaryLabel
             font: Tokens.text.callout.font
             lineHeight: Tokens.text.callout.lineHeight
             lineHeightMode: Text.FixedHeight

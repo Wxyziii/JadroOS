@@ -12,8 +12,8 @@ QtObject {
     property bool highContrast: false
     property bool reduceMotion: false
     property bool reduceTransparency: false
-    // Whether the compositor blurs what is behind translucent surfaces. The JadroOS session
-    // turns KWin's blur off (T1.6), so it stays false there and floating materials are opaque.
+    // Whether the compositor blurs what is behind translucent surfaces. The shell
+    // sets it once KWin's blur runs; without blur, floating materials are opaque.
     property bool blurBehind: false
 
     // Fonts
@@ -47,6 +47,9 @@ QtObject {
         required property color trafficInactive
         required property color trafficGlyph
         required property color shadow
+        required property color glassRim
+        required property color glassSheen
+        required property color glassOutline
         required property color wallpaperBase
         required property color wallpaperDeep
         required property color wallpaperGlowWarm
@@ -186,6 +189,9 @@ QtObject {
         trafficInactive: "#2e000000"
         trafficGlyph: "#99000000"
         shadow: "#40000000"
+        glassRim: "#d9ffffff"
+        glassSheen: "#33ffffff"
+        glassOutline: "#24000000"
         wallpaperBase: "#ffdce6f2"
         wallpaperDeep: "#ff9db8dc"
         wallpaperGlowWarm: "#fff6c9a8"
@@ -217,6 +223,9 @@ QtObject {
         trafficInactive: "#2effffff"
         trafficGlyph: "#99000000"
         shadow: "#80000000"
+        glassRim: "#59ffffff"
+        glassSheen: "#14ffffff"
+        glassOutline: "#73000000"
         wallpaperBase: "#ff0e1424"
         wallpaperDeep: "#ff1b2547"
         wallpaperGlowWarm: "#ff6a3a5c"
@@ -248,6 +257,9 @@ QtObject {
         trafficInactive: "#2e000000"
         trafficGlyph: "#99000000"
         shadow: "#40000000"
+        glassRim: "#d9ffffff"
+        glassSheen: "#33ffffff"
+        glassOutline: "#24000000"
         wallpaperBase: "#ffdce6f2"
         wallpaperDeep: "#ff9db8dc"
         wallpaperGlowWarm: "#fff6c9a8"
@@ -279,6 +291,9 @@ QtObject {
         trafficInactive: "#2effffff"
         trafficGlyph: "#99000000"
         shadow: "#80000000"
+        glassRim: "#59ffffff"
+        glassSheen: "#14ffffff"
+        glassOutline: "#73000000"
         wallpaperBase: "#ff0e1424"
         wallpaperDeep: "#ff1b2547"
         wallpaperGlowWarm: "#ff6a3a5c"
@@ -288,15 +303,15 @@ QtObject {
     // Materials turn opaque with reduceTransparency or highContrast; floating ones (over
     // windows) also without blurBehind, so windows never show through. Layout never changes.
     readonly property MaterialSet _lightMaterials: MaterialSet {
-        bar: (root.reduceTransparency || root.highContrast) ? "#fff6f6f8" : "#b8f6f6f8"
-        dock: (root.reduceTransparency || root.highContrast) ? "#fff6f6f8" : "#99f6f6f8"
-        popover: (root.reduceTransparency || root.highContrast || !root.blurBehind) ? "#fff8f8fa" : "#e0f8f8fa"
-        sidebar: (root.reduceTransparency || root.highContrast) ? "#ffeaeaed" : "#cceaeaed"
+        bar: (root.reduceTransparency || root.highContrast) ? "#fff6f6f8" : root.blurBehind ? "#59ffffff" : "#b8f6f6f8"
+        dock: (root.reduceTransparency || root.highContrast) ? "#fff6f6f8" : root.blurBehind ? "#47ffffff" : "#99f6f6f8"
+        popover: (root.reduceTransparency || root.highContrast || !root.blurBehind) ? "#fff8f8fa" : root.blurBehind ? "#8cfafafc" : "#e0f8f8fa"
+        sidebar: (root.reduceTransparency || root.highContrast) ? "#ffeaeaed" : root.blurBehind ? "#b3f4f4f7" : "#cceaeaed"
     }
     readonly property MaterialSet _darkMaterials: MaterialSet {
-        bar: (root.reduceTransparency || root.highContrast) ? "#ff1e1e20" : "#b81e1e20"
-        dock: (root.reduceTransparency || root.highContrast) ? "#ff2a2a2d" : "#992a2a2d"
-        popover: (root.reduceTransparency || root.highContrast || !root.blurBehind) ? "#ff2c2c30" : "#e02c2c30"
-        sidebar: (root.reduceTransparency || root.highContrast) ? "#ff232326" : "#cc232326"
+        bar: (root.reduceTransparency || root.highContrast) ? "#ff1e1e20" : root.blurBehind ? "#661e1e22" : "#b81e1e20"
+        dock: (root.reduceTransparency || root.highContrast) ? "#ff2a2a2d" : root.blurBehind ? "#522a2a30" : "#992a2a2d"
+        popover: (root.reduceTransparency || root.highContrast || !root.blurBehind) ? "#ff2c2c30" : root.blurBehind ? "#a626262a" : "#e02c2c30"
+        sidebar: (root.reduceTransparency || root.highContrast) ? "#ff232326" : root.blurBehind ? "#b8232326" : "#cc232326"
     }
 }
