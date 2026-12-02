@@ -73,7 +73,7 @@ import path. These paths are scoped to the JadroOS process tree.
 The launcher exposes `desktop/compositor/effects/org.jadroos.minimize` as
 `kwin/effects/org.jadroos.minimize` in its temporary data directory. It is
 discovered by KWin as a KPackage. The directory is removed at session exit.
-New profiles start with KWin's Magic Lamp at 400 ms. With Reduce Motion,
+New profiles start with KWin's Magic Lamp at 400 ms at normal KDE speed. With Reduce Motion,
 Quickshell switches KWin to the JadroOS 150 ms cross-fade. The Dock publishes
 the target icon geometry to KWin for both pinned and running apps. Magic
 Lamp uses the pointer when there is no Dock target. Squash, Magic Lamp and
@@ -136,36 +136,66 @@ Install the runtime dependencies with a full Arch upgrade.
 
 ```bash
 sudo pacman -Syu --needed kwin qt6-wayland xorg-xwayland quickshell plasma-workspace \
-    kded polkit-kde-agent xdg-desktop-portal xdg-desktop-portal-kde breeze kconfig dbus util-linux kirigami
+    kded polkit-kde-agent xdg-desktop-portal xdg-desktop-portal-kde breeze kconfig dbus util-linux kirigami coreutils \
+    gcc cmake ninja qt6-base kdecoration kcoreaddons extra-cmake-modules
 ```
 
-Install a root-owned copy of the runtime files for the system-wide login entry.
-Use the same checkout to update the launcher and QML together.
+Update from the repository root as the desktop user:
 
 ```bash
-sudo ./platform/session/install-system
+tools/deploy-session.sh deploy
 ```
 
-As the desktop user, build and install the traffic-light decoration into the
-JadroOS plugin directory. Install the build dependencies listed in the
-[decoration README](../../desktop/compositor/decoration/README.md) first.
+This fetches `origin/main`, stages its tracked files, and builds and tests
+the decoration when its source, generated header, or Arch toolchain changes.
+It makes one privileged call to install the runtime and login entry, then
+installs the user's decoration and verifies the deployment. Explicit refs
+can be supplied for pre-merge testing. `prepare` builds and stages without
+updating the live desktop. Log out and select JadroOS to load the result.
 
 ```bash
-cmake -S desktop/compositor/decoration -B build/decoration -G Ninja
-cmake --build build/decoration
-cmake --install build/decoration --prefix "${XDG_DATA_HOME:-$HOME/.local/share}/jadroos"
-platform/session/install-defaults
+tools/deploy-session.sh prepare
+tools/deploy-session.sh status
+cat /usr/local/share/jadroos/REVISION
 ```
 
-The launcher adds that plugin directory to the JadroOS process environment.
-KWin can use Breeze if the custom module is unavailable, for example before
-the user installs it or after an incompatible KWin update. Rebuild the module
-against the installed KDecoration3 version after ABI changes.
+The root-owned revision and checksum manifest describe the installed
+managed files. The launcher logs the revision at startup. The status
+command also verifies the login link and the user's decoration checksum.
+Manual installs without revision metadata can be upgraded with the same
+deployment command. The installer assigns explicit permissions and repairs
+older private-mode copies. Stock Plasma's login entry stays installed.
 
-The installer sets runtime directories to mode 0755, data files to
-0644, and launchers to 0755. Run it again from the updated checkout to
-refresh the files or repair a previous installation with private modes.
-It updates only the JadroOS runtime and login entry.
+### Production colors and animation speed
+
+The launcher exposes the generated JadroOS Light and Dark schemes under
+`color-schemes/` in the session data directory. Quickshell applies them with
+`plasma-apply-colorscheme` from `plasma-workspace`. It uses `dbus-monitor`
+from `dbus` and `stdbuf` from `coreutils` to follow animation changes.
+The session uses its own KDE configuration profile.
+
+Managed Magic Lamp duration follows 400 ms multiplied by KDE's current
+`AnimationDurationFactor`. Instant speed disables Magic Lamp. Reduce Motion
+loads the JadroOS fade and sets KDE animation speed to zero. The shell saves
+the previous factor in `[JadroOS] SavedAnimationDurationFactor` and restores
+it when Reduce Motion is disabled if KDE's speed has not changed meanwhile.
+A profile that manages its own minimize effect keeps its selection and
+custom duration.
+
+### System menu and logind
+
+The production default exposes Log Out. For an owner-approved test of the
+other actions, set `[JadroOS] SessionControl=logind` in the JadroOS
+`kwinrc` and log in again. The launcher checks the inherited logind session,
+logind itself and the active PolicyKit agent before enabling the adapter.
+If any prerequisite fails, it logs the reason and keeps Log Out available.
+Return the setting to `exit` for the production default.
+
+The adapter queries `CanSuspend`, `CanReboot` and `CanPowerOff`; logind and
+PolicyKit authorize actions. A denied or cancelled action returns a notice.
+The display-manager logout, password unlock and interactive authorization
+checks are owner acceptance. Automated tests exercise simulated failures
+and nested logout without invoking power actions.
 
 ### Troubleshoot a login that returns to a dim greeter
 

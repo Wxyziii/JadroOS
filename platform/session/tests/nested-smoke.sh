@@ -32,9 +32,10 @@ export XDG_CONFIG_HOME="$scratch/config" XDG_STATE_HOME="$scratch/state" XDG_DAT
 printf 'Plasma profile sentinel\n' > "$XDG_CONFIG_HOME/kwinrc"
 printf 'Plasma shortcut sentinel\n' > "$XDG_CONFIG_HOME/kglobalshortcutsrc"
 stock_hashes=$(sha256sum -- "$XDG_CONFIG_HOME/"{kwinrc,kglobalshortcutsrc})
+mkdir -- "$XDG_CONFIG_HOME/jadroos"
+kwriteconfig6 --file "$XDG_CONFIG_HOME/jadroos/kdeglobals" --group KDE --key AnimationDurationFactor 0.5
 custom_minimize=${JADRO_TEST_CUSTOM_MINIMIZE:-0}
 if [[ $custom_minimize == 1 ]]; then
-    mkdir -- "$XDG_CONFIG_HOME/jadroos"
     custom_kwinrc="$XDG_CONFIG_HOME/jadroos/kwinrc"
     cp -- "$repo/platform/session/defaults/kwinrc" "$custom_kwinrc"
     kwriteconfig6 --file "$custom_kwinrc" --group JadroOS --key ManageMinimizeEffect false
@@ -56,6 +57,7 @@ data_dir=${XDG_DATA_DIRS%%:*}
 [[ $data_dir == "$XDG_RUNTIME_DIR"/jadro-data.* ]]
 [[ -L $data_dir/kwin/effects/org.jadroos.minimize && -L $data_dir/kwin/effects/org.jadroos.missioncontrol ]]
 [[ ${QML_IMPORT_PATH%%:*} == "$JADRO_TEST_DESIGN_IMPORT" ]]
+[[ -r $data_dir/color-schemes/JadroOSLight.colors && -r $data_dir/color-schemes/JadroOSDark.colors ]]
 printf '%s\n' "$data_dir" > "$JADRO_TEST_DIR/data-dir"
 printf '%s\n' "$DBUS_SESSION_BUS_ADDRESS" > "$JADRO_TEST_DIR/bus"
 exec /usr/bin/kwin_wayland --wayland-display "$JADRO_TEST_PARENT_DISPLAY" \
@@ -138,6 +140,20 @@ appearance() {
 config_value() {
     kreadconfig6 --file "$profile/kwinrc" --group "$1" --key "$2" --default unset
 }
+[[ $(quickshell --path "$repo/desktop/shell/shell.qml" ipc call session state) == *'"adapter":"exit"'* ]]
+kde_value() {
+    kreadconfig6 --file "$profile/kdeglobals" --group "$1" --key "$2" --default unset
+}
+for mode in light dark; do
+    appearance set "$mode" >/dev/null
+    expected="JadroOS${mode^}"
+    for ((attempt = 0; attempt < 50; attempt++)); do
+        [[ $(kde_value General ColorScheme) != "$expected" ]] || break
+        sleep 0.1
+    done
+    [[ $(kde_value General ColorScheme) == "$expected" ]]
+done
+printf 'Both production token color schemes applied through the shell.\n'
 if [[ $custom_minimize == 1 ]]; then
     expect_effect squash
     appearance reduceMotion true >/dev/null
@@ -160,7 +176,11 @@ else
     done
     [[ $(appearance minimizeEffect) == magiclamp ]]
     expect_effect magiclamp
-    [[ $(config_value Effect-magiclamp AnimationDuration) == 400 ]]
+    for ((attempt = 0; attempt < 50; attempt++)); do
+        [[ $(config_value Effect-magiclamp AnimationDuration) != 200 ]] || break
+        sleep 0.1
+    done
+    [[ $(config_value Effect-magiclamp AnimationDuration) == 200 ]]
     for reduced in true false; do
         selected=magiclamp
         other=org.jadroos.minimize
@@ -176,13 +196,23 @@ else
         [[ $(appearance compositorReduceMotion) == "$reduced" ]]
         [[ $(config_value Effect-org.jadroos.minimize ReduceMotion) == "$reduced" ]]
         [[ $(config_value Effect-org.jadroos.missioncontrol ReduceMotion) == "$reduced" ]]
+        if [[ $reduced == true ]]; then
+            [[ $(kde_value KDE AnimationDurationFactor) == 0 ]]
+            [[ $(config_value JadroOS SavedAnimationDurationFactor) == 0.5 ]]
+        else
+            [[ $(kde_value KDE AnimationDurationFactor) == 0.5 ]]
+        fi
         [[ $(config_value Plugins "${selected}Enabled") == true ]]
         [[ $(config_value Plugins "${other}Enabled") == false ]]
         [[ $(config_value Plugins squashEnabled) == false ]]
         expect_effect "$selected"
     done
-    [[ $(config_value Effect-magiclamp AnimationDuration) == 400 ]]
-    printf 'Magic Lamp (400 ms) and the reduced-motion effect load exclusively both ways.\n'
+    for ((attempt = 0; attempt < 50; attempt++)); do
+        [[ $(config_value Effect-magiclamp AnimationDuration) != 200 ]] || break
+        sleep 0.1
+    done
+    [[ $(config_value Effect-magiclamp AnimationDuration) == 200 ]]
+    printf 'Magic Lamp uses the configured animation speed and restores it after Reduce Motion.\n'
 fi
 desktop_property() {
     qdbus6 org.kde.KWin /VirtualDesktopManager "org.kde.KWin.VirtualDesktopManager.$1"

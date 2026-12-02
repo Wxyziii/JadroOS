@@ -11,9 +11,9 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 ### Up next
 | Who | Next ticket(s) | Notes |
 |---|---|---|
-| Owner | Phase 1 login acceptance | Start JadroOS from the dev VM login screen, then verify the stock Plasma fallback |
-| Codex | T1.5 display-manager login repair | T3.1 follows the Phase 1 exit gate |
-| Claude | T2.5 cross-review | Review Mission Control session and CI integration |
+| Owner | Phase 1 display-manager acceptance | Production login confirmed. Verify graphical logout and fresh Plasma fallback after the combined update. |
+| Codex | Production deployment and session integration | Issues #42 and #45. T3.1 follows the Phase 1 exit gate. |
+| Claude | System menu and animations | Coordinate the combined deployment |
 
 ## Status
 
@@ -38,9 +38,11 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T1.4 Window decoration | Claude | done | PR #11 |
 | T1.4 CI integration follow-up | Codex | done | PRs #12 and #14 |
 | T1.5 JadroOS session | Codex | done | PR #10 |
-| T1.5 Display-manager login repair | Codex | in review | PR #43 |
+| T1.5 Display-manager login repair | Codex | done | PR #43 |
 | T1.6 Session defaults | Codex | done | PR #16 |
-| System menu and session controls (UI, mock and session adapters) | Claude | in review | PR #44 |
+| System menu and session controls (UI, mock and session adapters) | Claude | done | PR #44 |
+| Production colors and deploy tooling | Codex | in review | Issue #42 |
+| Production session controls | Codex | in review | Issue #45 |
 
 ### Phase 2: Window management
 | Ticket | Owner | Status | PR |

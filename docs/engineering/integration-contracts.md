@@ -40,9 +40,12 @@ For `logind`, additionally:
 - In a real login, confirm that Log Out returns to the display manager with Plasma still starting.
 - Confirm that Lock Screen locks and unlocks with the user's password.
 - Confirm that Sleep and Restart work, and that a PolicyKit denial reaches the shell as a failure notice.
-- Then set `JADRO_SESSION_CONTROL=logind` in the launcher.
+- Then enable `logind` by default in the launcher.
 
-Until then, a JadroOS login runs `exit`. Automated tests use `mock`, and `exit` only in a nested session.
+Until then, the default is `exit`. An owner test profile can set
+`[JadroOS] SessionControl=logind`. The launcher verifies the inherited logind
+session, service availability and PolicyKit agent before exposing the actions.
+Automated tests use `mock` and nested `exit`.
 
 ## Shared fixtures and compatibility
 Author defines types, validation, error paths, max sizes, ownership, caller identity and cancellation. Both agents agree on example success/error/cancel/stale fixtures and contract tests. UI handles empty and failure states; backend rejects invalid input and old generation. Add fields compatibly; breaking change increments protocol version and migration plan. Mock behavior clearly labeled in UI and tests.
