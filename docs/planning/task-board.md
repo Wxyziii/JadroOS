@@ -40,6 +40,7 @@ Statuses: `todo` · `in progress` · `in review` · `done` · `blocked (reason)`
 | T1.5 JadroOS session | Codex | done | PR #10 |
 | T1.5 Display-manager login repair | Codex | in review | PR #43 |
 | T1.6 Session defaults | Codex | done | PR #16 |
+| System menu and session controls (UI, mock and session adapters) | Claude | in review | PR #44 |
 
 ### Phase 2: Window management
 | Ticket | Owner | Status | PR |

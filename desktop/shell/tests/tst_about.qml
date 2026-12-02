@@ -26,6 +26,19 @@ Item {
             findChild(about, "okButton").forceActiveFocus()
         }
 
+        function test_systemDetails() {
+            about.details = [{ label: "Processor", value: "Test CPU (4 cores)" }, { label: "Memory", value: "8 GB" }]
+            verify(!findChild(about, "mark").visible, "no mark for an app")
+            verify(!findChild(about, "detailRow0"), "no details for an app")
+            about.isSystem = true
+            verify(findChild(about, "mark").visible, "About JadroOS shows the mark")
+            const row = findChild(about, "detailRow1")
+            verify(row)
+            compare(row.Accessible.name, "Memory: 8 GB")
+            about.details = []
+            about.isSystem = false
+        }
+
         function test_appText() {
             compare(findChild(about, "name").text, "Notes")
             compare(findChild(about, "detail").text, "org.example.notes")

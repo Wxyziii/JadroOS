@@ -44,7 +44,7 @@ The focused app comes from KDE's task model (`org.kde.taskmanager`, from `plasma
 
 With nothing focused, the bar shows **JadroOS**. While the shell's own About window is focused, it keeps showing the app the user came from.
 
-Keyboard: `qs ipc --path desktop/shell/shell.qml call menubar focus` puts the bar in keyboard mode. A global shortcut for this comes with the session defaults (T1.6, Codex). In keyboard mode:
+Keyboard: `qs ipc --path desktop/shell/shell.qml call menubar focus` puts the bar in keyboard mode, on the system menu (see below). A global shortcut for this comes with the session defaults (T1.6, Codex). In keyboard mode:
 
 - **Left/Right** move between entries.
 - **Down, Enter or Space** open a menu.
@@ -52,7 +52,9 @@ Keyboard: `qs ipc --path desktop/shell/shell.qml call menubar focus` puts the ba
 - **Enter** activates the highlighted item.
 - **Escape** closes the menu, and a second **Escape** leaves the bar.
 
-Focus rings are shown only for keyboard focus. While the bar holds the keyboard, KWin deactivates the app's window; the shell re-activates it when the menu closes (not after Hide or Quit). Other IPC calls are `menubar open`, `menubar close` and `menubar state` (JSON, used by the tests).
+Focus rings are shown only for keyboard focus. While the bar holds the keyboard, KWin deactivates the app's window; the shell re-activates it when the menu closes (not after Hide or Quit). Other IPC calls are `menubar open` (the app menu), `menubar openSystem`, `menubar close` and `menubar state` (JSON, used by the tests).
+
+A menu opened from the keyboard keeps its keyboard highlight when the pointer rests where the menu appears. Hover positions reported in the first 250 ms are ignored, and only real pointer motion afterwards moves the highlight.
 
 Reduce motion is saved with the appearance: `qs ipc … call appearance reduceMotion true`. It makes the menu's fade and the wallpaper's cross-fade instant. It also sets KDE's animation speed (kdeglobals `[KDE] AnimationDurationFactor`) to instant, which KWin's own animations follow (the Alt+Tab fade, the edge-drag preview, window open and close); the speed it replaced is restored when Reduce motion goes off, unless it was changed meanwhile.
 
@@ -61,6 +63,75 @@ Nested end-to-end test: `desktop/shell/tests/nested/menubar-test.sh [output-dir]
 - the app name, mouse and keyboard menus, and focus restore;
 - About, Hide and Quit;
 - dark mode and reduce motion.
+
+## System menu and session control
+
+The JadroOS mark at the left of the menu bar opens the system menu (`SystemMenuModel.qml`). The mark is original artwork drawn with shapes (`JadroMark.qml`); no Apple assets.
+
+| Item | What it does |
+|---|---|
+| About JadroOS | A window with the mark and this computer's name, processor, memory, display and Linux version (`SystemInfo.qml`, read from `/proc`). |
+| System Settings… | Disabled with "Not available yet" (the Settings app comes later). |
+| Sleep | Runs at once. |
+| Restart… / Shut Down… | Ask for confirmation, then ask every app to quit, then send the request. |
+| Lock Screen | Runs at once. |
+| Log Out ‹user›… | Like Restart. In a real login it ends the session and the login screen comes back. |
+
+An item the session can't do is disabled and says why at its trailing edge, e.g. "Not set up yet". Screen readers get the reason as the item's description.
+
+**Keyboard.** `menubar focus` now puts focus on the mark. Right moves to the app menu. Inside an open menu, Left and Right switch between the two menus.
+
+**Confirmation** (`SessionDialog.qml`) is a dialog centred above everything. It holds the keyboard while shown:
+- **Return** presses the main button and **Escape** cancels.
+- **Tab, Left and Right** move between the buttons, with a visible focus ring.
+- For 500 ms after it appears, or after its text changes, nothing can be pressed. A held key or a double click from the menu can't confirm by accident.
+
+**Apps quit first.** Before Restart, Shut Down or Log Out (`SessionController.qml`):
+- Every app window is asked to close, so apps can save or ask to.
+- The dialog steps aside meanwhile.
+- If an app is still open after 10 seconds, the action is cancelled and a notice names the app. The app that refused stays open.
+
+**Repeated requests.** While an action is in progress, the session items are disabled. Further requests (menu, IPC) are refused. A double click on the main button counts once. After Sleep or Lock there's a short cooldown, so the click that wakes the computer can't put it back to sleep.
+
+**Failures.** A refused request, or a PolicyKit denial, gets a notice: "Couldn't shut down", with the reason. Nothing privileged runs in the shell: no helpers, no `sudo`, and PolicyKit is never bypassed.
+
+### Adapters
+
+`JADRO_SESSION_CONTROL` picks the adapter.
+
+| Value | Adapter | Behaviour |
+|---|---|---|
+| `mock` | `MockSessionAdapter.qml` | Default outside a JadroOS login: `tools/dev-nested.sh`, the nested tests. Everything is simulated. The menu's last line and every notice say so. Apps are still really asked to quit. |
+| `exit` | `SystemSessionAdapter.qml` | Default inside a JadroOS login (`XDG_SESSION_DESKTOP=JadroOS`). Log Out quits the shell; the session launcher runs KWin with `--exit-with-session`, so the session ends. The other items say "Not set up yet". |
+| `logind` | `SystemSessionAdapter.qml` | Also Sleep, Restart and Shut Down through systemd-logind on the system bus: `Suspend`/`Reboot`/`PowerOff` with interactive authentication, so PolicyKit decides. Lock Screen uses `loginctl lock-session $XDG_SESSION_ID`, which KWin's screen locker handles. Availability comes from logind's `CanSuspend`/`CanReboot`/`CanPowerOff`. |
+
+The session launcher (Codex) switches to `logind` once it has validated these calls in a real login. See the [integration contract](../../docs/engineering/integration-contracts.md#session-control-system-menu).
+
+### IPC
+
+```sh
+qs ipc --path desktop/shell/shell.qml call session state       # JSON: phase, action, message, adapter, availability, menu
+qs ipc --path desktop/shell/shell.qml call session request restart   # confirming | started | busy | unavailable | unknown
+qs ipc --path desktop/shell/shell.qml call session confirm      # or cancel
+qs ipc --path desktop/shell/shell.qml call menubar openSystem
+```
+
+`session simulateFailure "shutdown,sleep"` makes the mock adapter fail those actions; it works only in mock mode. `JADRO_SESSION_MOCK_FAIL` does the same at start. `JADRO_SESSION_QUIT_TIMEOUT_MS` shortens the 10 s wait for apps, for tests.
+
+### Nested test
+
+`desktop/shell/tests/nested/session-test.sh [output-dir]` runs four nested sessions and never touches the computer's power or login:
+
+1. **Mock:**
+   - mouse and keyboard;
+   - About JadroOS;
+   - confirmation, cancellation, and a held key not confirming;
+   - apps quitting first, and an app that refuses;
+   - failure notices and repeated requests;
+   - light, dark and reduce motion.
+2. **Exit:** the unavailable items, and Log Out ending the nested session after the apps quit.
+3. **1.25× scale.**
+4. **1.5× scale.**
 
 ## Dock (T1.3)
 

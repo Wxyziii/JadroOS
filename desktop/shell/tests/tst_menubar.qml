@@ -39,6 +39,19 @@ Item {
             verify(first.x < bar.width / 4, "entries sit on the left")
         }
 
+        function test_markEntry() {
+            bar.menus = [{ text: "JadroOS", mark: true }, { text: "Notes", bold: true }]
+            const system = findChild(bar, "menuEntry0")
+            verify(findChild(system, "mark").visible, "the system menu shows the mark")
+            compare(system.Accessible.name, "JadroOS", "named for screen readers")
+            const app = findChild(bar, "menuEntry1")
+            verify(!findChild(app, "mark").visible)
+            tryVerify(() => app.x >= system.x + system.width, 1000, "app menu follows the mark")
+            mouseClick(system)
+            compare(requested.signalArguments[0][0], 0)
+            bar.menus = [{ text: "Notes", bold: true }, { text: "File" }, { text: "Edit" }]
+        }
+
         function test_clock() {
             compare(bar.clockText, "Mon 30 Nov  09:05")
             const clock = findChild(bar, "clock")

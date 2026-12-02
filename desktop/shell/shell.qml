@@ -2,8 +2,10 @@ pragma ComponentBehavior: Bound
 // JadroOS shell entry point, run by Quickshell (ADR-0005).
 // Needs desktop/design-system/qml on QML_IMPORT_PATH; tools/dev-nested.sh sets it.
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import JadroOS.DesignSystem
 
 ShellRoot {
@@ -56,6 +58,96 @@ ShellRoot {
         reduceMotion: savedAppearance.reduceMotion
     }
 
+    // Session control: the system menu's Sleep, Restart, Shut Down, Lock Screen and Log Out.
+    // JADRO_SESSION_CONTROL picks the adapter:
+    //   mock    simulate everything (the default outside a JadroOS login: development, tests)
+    //   exit    Log Out ends the session; the rest says it isn't set up yet (the default in a
+    //           JadroOS login, until the session enables logind)
+    //   logind  also Sleep, Restart, Shut Down and Lock Screen through systemd-logind
+    readonly property string sessionControl: {
+        const chosen = Quickshell.env("JADRO_SESSION_CONTROL") ?? ""
+        if (["mock", "exit", "logind"].indexOf(chosen) >= 0)
+            return chosen
+        if (chosen.length > 0)
+            console.warn("JADRO_SESSION_CONTROL: unknown value", chosen, "- using the default")
+        return Quickshell.env("XDG_SESSION_DESKTOP") === "JadroOS" ? "exit" : "mock"
+    }
+    // The adapter in use (duck-typed: see MockSessionAdapter.qml).
+    readonly property var adapter: sessionAdapter.item
+    Loader {
+        id: sessionAdapter
+        sourceComponent: shell.sessionControl === "mock" ? mockAdapter : systemAdapter
+    }
+    Component {
+        id: mockAdapter
+        MockSessionAdapter {
+            // Tests: actions that fail ("restart,sleep").
+            failing: (Quickshell.env("JADRO_SESSION_MOCK_FAIL") ?? "").split(",").filter(a => a.length > 0)
+        }
+    }
+    Component {
+        id: systemAdapter
+        SystemSessionAdapter {
+            useLogind: shell.sessionControl === "logind"
+        }
+    }
+    SessionController {
+        id: sessionController
+        adapter: shell.adapter
+        apps: focusedAppModel
+        quitTimeout: parseInt(Quickshell.env("JADRO_SESSION_QUIT_TIMEOUT_MS") ?? "") || 10000
+    }
+    SystemMenuModel {
+        id: systemMenuModel
+        userName: Quickshell.env("USER") ?? ""
+        available: shell.adapter ? shell.adapter.available : ({})
+        reasons: shell.adapter ? shell.adapter.reasons : ({})
+        simulated: shell.adapter ? shell.adapter.simulated : false
+        busy: sessionController.busy
+    }
+
+    // Confirmation for Restart, Shut Down and Log Out, and notices when one fails. An overlay
+    // above everything that holds the keyboard while it's shown. It's hidden while apps quit
+    // (they may ask to save) and while the request runs (PolicyKit may ask for a password).
+    PanelWindow { // qmllint disable uncreatable-type
+        id: sessionDialogWindow
+        readonly property int shadowMargin: Tokens.shadow.window.blur
+        visible: sessionController.dialogVisible
+        implicitWidth: sessionDialog.implicitWidth + 2 * shadowMargin
+        implicitHeight: sessionDialog.implicitHeight + 2 * shadowMargin
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.namespace: "jadro-session-dialog"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        onVisibleChanged: {
+            if (visible)
+                sessionDialog.arm()
+        }
+
+        RectangularShadow {
+            anchors.fill: sessionDialog
+            offset.y: Tokens.shadow.window.offsetY / 2
+            blur: Tokens.shadow.window.blur
+            radius: Tokens.radius.large
+            color: Tokens.color.shadow
+        }
+        SessionDialog {
+            id: sessionDialog
+            x: sessionDialogWindow.shadowMargin
+            y: sessionDialogWindow.shadowMargin
+            width: implicitWidth
+            height: implicitHeight
+            focus: true
+            title: sessionController.dialogTitle
+            message: sessionController.dialogMessage
+            confirmText: sessionController.confirmText
+            cancelText: sessionController.cancelText
+            onConfirmed: sessionController.confirm()
+            onCancelled: sessionController.cancel()
+        }
+    }
+
     // Focused app (KDE task model, ADR-0005) and what the menu bar shows for it.
     FocusedApp {
         id: focusedAppModel
@@ -85,7 +177,12 @@ ShellRoot {
         precision: SystemClock.Minutes
     }
 
-    // Fallback "About <App>": a normal window, so it gets the JadroOS decoration.
+    SystemInfo {
+        id: systemInfo
+        screen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
+    }
+
+    // About JadroOS and the fallback "About <App>": a normal window, so it gets the JadroOS decoration.
     FloatingWindow {
         id: aboutWindow
         property string name
@@ -112,6 +209,7 @@ ShellRoot {
             name: aboutWindow.name
             appId: aboutWindow.appId
             isSystem: aboutWindow.isSystem
+            details: systemInfo.details
             onCloseRequested: aboutWindow.visible = false
         }
     }
@@ -136,7 +234,7 @@ ShellRoot {
             const bar = shell.firstTopBar()
             if (!bar)
                 return "error: no menu bar"
-            bar.openMenu(0, true)
+            bar.openMenu(bar.appMenuIndex, true)
             return "opened"
         }
         function close(): string {
@@ -145,15 +243,25 @@ ShellRoot {
                 bar.leave()
             return "closed"
         }
+        function openSystem(): string {
+            const bar = shell.firstTopBar()
+            if (!bar)
+                return "error: no menu bar"
+            bar.openMenu(bar.systemMenuIndex, true)
+            return "opened"
+        }
         function state(): string {
             const bar = shell.firstTopBar()
             return JSON.stringify({
                 app: appMenuModel.displayName,
+                openMenu: bar ? bar.openMenuIndex : -1,
                 hasApp: appMenuModel.hasApp,
                 appId: appMenuModel.appId,
                 menuOpen: bar ? bar.menuOpen : false,
                 highlighted: bar ? bar.highlightedItem : -1,
                 keyboardActive: bar ? bar.keyboardActive : false,
+                entries: bar ? bar.entryRects() : [],
+                items: bar ? bar.menuItemRects() : [],
                 aboutVisible: aboutWindow.visible,
                 reduceMotion: Tokens.reduceMotion,
                 dark: Tokens.dark
@@ -243,6 +351,68 @@ ShellRoot {
         }
     }
 
+    // Untyped: qmllint's Quickshell types don't list the screen's size.
+    readonly property var dialogScreen: sessionDialogWindow.screen
+    function dialogButtonRects(): var {
+        const w = dialogScreen
+        const ox = Math.round((w.width - sessionDialogWindow.implicitWidth) / 2)
+        const oy = Math.round((w.height - sessionDialogWindow.implicitHeight) / 2)
+        const rects = {}
+        for (const name of ["confirmButton", "cancelButton"]) {
+            const b = sessionDialog.button(name)
+            if (!b || !b.visible)
+                continue
+            const p = b.mapToItem(sessionDialogWindow.contentItem, 0, 0)
+            rects[name] = [ox + Math.round(p.x), oy + Math.round(p.y), Math.round(b.width), Math.round(b.height)]
+        }
+        return rects
+    }
+
+    // Session actions (what the system menu does), for tests and scripts:
+    //   qs ipc … call session state        JSON: phase, action, message, adapter, availability
+    //   qs ipc … call session request logout   confirming | started | busy | unavailable | unknown
+    //   qs ipc … call session confirm / cancel
+    IpcHandler {
+        target: "session"
+
+        function state(): string {
+            const a = shell.adapter
+            return JSON.stringify({
+                phase: sessionController.phase,
+                action: sessionController.action,
+                message: sessionController.message,
+                busy: sessionController.busy,
+                dialogVisible: sessionDialogWindow.visible,
+                dialogTitle: sessionController.dialogTitle,
+                dialogArmed: sessionDialog.armed,
+                // Dialog buttons in screen coordinates [x, y, w, h] (the dialog is centred).
+                buttons: sessionDialogWindow.visible ? shell.dialogButtonRects() : {},
+                adapter: a ? a.name : "",
+                simulated: a ? a.simulated : false,
+                available: a ? a.available : {},
+                requests: a && a.simulated ? a.requests : [],
+                menu: systemMenuModel.items.map(i => ({ action: i.action, text: i.text, enabled: i.enabled, detail: i.detail }))
+            })
+        }
+        function request(action: string): string {
+            return sessionController.request(action)
+        }
+        // Mock adapter only (tests): actions that fail from now on, comma-separated ("" for none).
+        function simulateFailure(actions: string): string {
+            const a = shell.adapter
+            if (!a || !a.simulated)
+                return "error: only the mock adapter can simulate failures"
+            a.failing = actions.split(",").filter(x => x.length > 0)
+            return "failing: " + a.failing.join(",")
+        }
+        function confirm(): string {
+            return sessionController.confirm() ? "confirmed" : "nothing to confirm"
+        }
+        function cancel(): string {
+            return sessionController.cancel() ? "cancelled" : "nothing to cancel"
+        }
+    }
+
     // Per monitor: wallpaper behind everything, then the top and bottom bars.
     Variants {
         id: topBars
@@ -261,8 +431,19 @@ ShellRoot {
                 screen: perScreen.modelData
                 focusedApp: focusedAppModel
                 appMenu: appMenuModel
+                systemMenu: systemMenuModel
                 now: clock.date
-                onAboutRequested: (name, appId, isSystem) => aboutWindow.showFor(name, appId, isSystem)
+                onAboutRequested: (name, appId, isSystem) => {
+                    if (isSystem)
+                        systemInfo.screen = perScreen.modelData
+                    aboutWindow.showFor(name, appId, isSystem)
+                }
+                onSessionActionRequested: action => {
+                    // The dialog appears on the screen whose menu was used.
+                    if (!sessionController.busy)
+                        sessionDialogWindow.screen = perScreen.modelData
+                    sessionController.request(action)
+                }
             }
             BottomBar {
                 id: dockWindow

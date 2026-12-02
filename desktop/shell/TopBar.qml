@@ -1,5 +1,6 @@
 // The menu bar: a full-width layer-shell bar along the top edge (T1.2).
-// Focused app name with its fallback menu (About, Hide, Quit), placeholder status icons, clock.
+// The system menu (JadroOS mark: About, settings, sleep, restart, shut down, lock, log out), the
+// focused app's name with its fallback menu (About, Hide, Quit), placeholder status icons, clock.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -11,6 +12,7 @@ PanelWindow { // qmllint disable uncreatable-type
 
     required property FocusedApp focusedApp
     required property AppMenuModel appMenu
+    required property SystemMenuModel systemMenu
     // Shared clock from shell.qml.
     property date now: new Date()
 
@@ -18,9 +20,15 @@ PanelWindow { // qmllint disable uncreatable-type
     property bool keyboardActive: false
     readonly property bool menuOpen: popup.visible
     readonly property int highlightedItem: panel.currentIndex
+    // Index of the open menu: 0 the system menu, 1 the app menu, -1 none.
+    readonly property int openMenuIndex: surface.openMenu
+    readonly property int systemMenuIndex: 0
+    readonly property int appMenuIndex: 1
 
     // About for this app (captured before the menu closes, when focus is still known).
     signal aboutRequested(string name, string appId, bool isSystem)
+    // A session item of the system menu (sleep, restart, shutdown, lock, logout).
+    signal sessionActionRequested(string action)
 
     anchors {
         top: true
@@ -60,17 +68,35 @@ PanelWindow { // qmllint disable uncreatable-type
         }
     }
     function closeMenu(returnFocus: bool) {
+        // Focus goes back to the entry whose menu was open.
+        const was = surface.openMenu
         popup.visible = false
         surface.openMenu = -1
         if (returnFocus && keyboardActive)
-            surface.focusEntry(Math.max(0, surface.focusedIndex()))
+            surface.focusEntry(Math.max(0, was >= 0 ? was : surface.focusedIndex()))
     }
     function leave() {
         closeMenu(false)
         keyboardActive = false
         surface.keyboardMode = false
     }
+    // Left/Right inside an open menu: the neighbouring menu, opened from the keyboard.
+    function moveMenu(direction: int) {
+        const count = surface.menus.length
+        const next = ((surface.openMenu + direction) % count + count) % count
+        if (next === surface.openMenu)
+            return
+        closeMenu(false)
+        openMenu(next, true)
+        surface.focusEntry(next)
+        // Focus moved to the entry; the open menu takes it back.
+        panel.forceActiveFocus()
+    }
     function trigger(action: string) {
+        if (surface.openMenu === systemMenuIndex) {
+            triggerSystem(action)
+            return
+        }
         const id = appMenu.appId
         const name = appMenu.displayName
         const isSystem = !appMenu.hasApp
@@ -85,6 +111,40 @@ PanelWindow { // qmllint disable uncreatable-type
             focusedApp.quit(id)
     }
 
+    function triggerSystem(action: string) {
+        // The app gets its focus back; a session dialog then takes the keyboard if it needs it.
+        focusedApp.restoreFocus = true
+        leave()
+        if (action === "about")
+            aboutRequested(qsTr("JadroOS"), "", true)
+        else if (systemMenu.sessionActions.indexOf(action) >= 0)
+            sessionActionRequested(action)
+    }
+
+    // For tests: where entries and open menu items are, in screen coordinates [x, y, w, h].
+    function entryRects(): var {
+        const rects = []
+        for (let i = 0; i < surface.menus.length; i++) {
+            const e = surface.entry(i)
+            if (!e)
+                continue
+            const p = e.mapToItem(surface, 0, 0)
+            rects.push([Math.round(p.x), Math.round(p.y), Math.round(e.width), Math.round(e.height)])
+        }
+        return rects
+    }
+    function menuItemRects(): var {
+        if (!menuOpen)
+            return []
+        return panel.items.map((item, i) => {
+            const box = panel.itemBox(i)
+            if (!box)
+                return null
+            const p = box.mapToItem(panel, 0, 0)
+            return [Math.round(popup.anchorX + p.x), Math.round(popup.anchorY + p.y), Math.round(box.width), Math.round(box.height)]
+        })
+    }
+
     // The bar or its menu holds the keyboard (shell.qml freezes the focused app meanwhile).
     readonly property bool wantsKeyboard: keyboardActive || menuOpen
 
@@ -95,7 +155,7 @@ PanelWindow { // qmllint disable uncreatable-type
     MenuBarSurface {
         id: surface
         anchors.fill: parent
-        menus: [{ text: topBar.appMenu.displayName, bold: true }]
+        menus: [{ text: qsTr("JadroOS"), mark: true }, { text: topBar.appMenu.displayName, bold: true }]
         openMenu: -1
         now: topBar.now
         onMenuRequested: (index, anchor) => {
@@ -111,11 +171,12 @@ PanelWindow { // qmllint disable uncreatable-type
         id: popup
         // Left edge of the open entry, set by openMenu().
         property real anchorX: 0
+        readonly property real anchorY: topBar.implicitHeight + Tokens.spacing.xxs
         // Quickshell's qmltypes declare PopupAnchor as an opaque value type, so qmllint can't
         // see its members; they exist at runtime (the older parentWindow/relativeX are deprecated).
         anchor.window: topBar // qmllint disable missing-property
         anchor.rect.x: anchorX // qmllint disable missing-property unqualified unresolved-type
-        anchor.rect.y: topBar.implicitHeight + Tokens.spacing.xxs // qmllint disable missing-property unqualified unresolved-type
+        anchor.rect.y: anchorY // qmllint disable missing-property unqualified unresolved-type
         grabFocus: true
         implicitWidth: panel.implicitWidth
         implicitHeight: panel.implicitHeight
@@ -133,11 +194,10 @@ PanelWindow { // qmllint disable uncreatable-type
         MenuPanel {
             id: panel
             anchors.fill: parent
-            items: topBar.appMenu.items
+            items: surface.openMenu === topBar.systemMenuIndex ? topBar.systemMenu.items : topBar.appMenu.items
             onTriggered: (index, action) => topBar.trigger(action)
             onDismissed: topBar.closeMenu(true)
-            // One menu today; Left/Right will move between menus with the global menu (T4.5).
-            onMoveRequested: direction => {}
+            onMoveRequested: direction => topBar.moveMenu(direction)
         }
     }
 }
