@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
+  "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<node name="/org/jadroos/Search1">
+  <interface name="org.jadroos.Search1">
+    <method name="Search">
+      <arg name="query" type="s" direction="in"/>
+      <arg name="generation" type="u" direction="in"/>
+      <arg name="limit" type="u" direction="in"/>
+      <arg name="generation" type="u" direction="out"/>
+      <!-- id, kind, title, subtitle, icon, actionToken -->
+      <arg name="results" type="a(ssssss)" direction="out"/>
+    </method>
+    <method name="Cancel">
+      <arg name="generation" type="u" direction="in"/>
+      <arg name="cancelled" type="b" direction="out"/>
+    </method>
+    <method name="Activate">
+      <arg name="actionToken" type="s" direction="in"/>
+      <arg name="waylandActivationToken" type="s" direction="in"/>
+    </method>
+    <method name="GetCapabilities">
+      <arg name="fileIndexEnabled" type="b" direction="out"/>
+    </method>
+  </interface>
+</node>

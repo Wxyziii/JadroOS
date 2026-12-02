@@ -1,0 +1,137 @@
+{
+  "queries": [
+    {
+      "name": "application-first",
+      "fileIndexEnabled": true,
+      "request": { "query": "notes", "generation": 1, "limit": 6 },
+      "response": {
+        "generation": 1,
+        "results": [
+          { "id": "app:org.example.Notes.desktop", "kind": "application", "title": "Notes", "subtitle": "Take notes", "icon": "accessories-text-editor", "actionToken": "mock_application_notes_001" },
+          { "id": "setting:notes", "kind": "setting", "title": "Notes", "subtitle": "Application settings", "icon": "preferences-system", "actionToken": "mock_setting_notes_000001" },
+          { "id": "file:mock-notes-plan", "kind": "file", "title": "Notes Plan.txt", "subtitle": "Example Documents", "icon": "text-x-c++src", "actionToken": "mock_file_notes_plan_0001" },
+          { "id": "file:mock-notes-plan-copy", "kind": "file", "title": "ＮＯＴＥＳ  Plan.txt", "subtitle": "Example Archive", "icon": "image-svg+xml-compressed", "actionToken": "mock_file_notes_plan_0002" },
+          { "id": "app:org.example.MyNotes.desktop", "kind": "application", "title": "My Notes", "subtitle": "", "icon": "", "actionToken": "mock_app_my_notes_000001" },
+          { "id": "app:org.example.Notepads.desktop", "kind": "application", "title": "Notepads", "subtitle": "", "icon": "", "actionToken": "mock_app_notepads_000001" }
+        ]
+      }
+    },
+    {
+      "name": "file-index-disabled",
+      "fileIndexEnabled": false,
+      "request": { "query": "plan", "generation": 2, "limit": 10 },
+      "response": { "generation": 2, "results": [] }
+    },
+    {
+      "name": "blank-query",
+      "fileIndexEnabled": false,
+      "request": { "query": " ", "generation": 3, "limit": 10 },
+      "response": { "generation": 3, "results": [] }
+    },
+    {
+      "name": "invalid-limit",
+      "request": { "query": "notes", "generation": 4, "limit": 0 },
+      "error": "InvalidQuery"
+    },
+    {
+      "name": "long-query",
+      "request": { "query": "long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long ", "generation": 5, "limit": 10 },
+      "error": "InvalidQuery"
+    },
+    {
+      "name": "right-to-left",
+      "fileIndexEnabled": true,
+      "request": { "query": "ملاحظات", "generation": 6, "limit": 10 },
+      "response": {
+        "generation": 6,
+        "results": [
+          { "id": "file:mock-rtl", "kind": "file", "title": "ملاحظات.txt", "subtitle": "Example Documents", "icon": "", "actionToken": "mock_file_rtl_000000001" }
+        ]
+      }
+    },
+    {
+      "name": "internal-error",
+      "request": { "query": "notes", "generation": 7, "limit": 10 },
+      "error": "Internal"
+    },
+    {
+      "name": "temporarily-unavailable",
+      "request": { "query": "notes", "generation": 8, "limit": 10 },
+      "error": "NotAvailable"
+    }
+  ],
+  "transcripts": [
+    {
+      "name": "supersede-then-cancel",
+      "events": [
+        { "send": { "query": "no", "generation": 6, "limit": 10 } },
+        { "send": { "query": "notes", "generation": 7, "limit": 10 } },
+        { "generation": 6, "error": "StaleGeneration", "show": false },
+        { "cancel": 7, "cancelled": true },
+        { "generation": 7, "error": "Cancelled", "show": false },
+        { "cancel": 7, "cancelled": false }
+      ]
+    },
+    {
+      "name": "late-reply",
+      "events": [
+        { "send": { "query": "notes", "generation": 8, "limit": 10 } },
+        { "send": { "query": "term", "generation": 9, "limit": 10 } },
+        { "response": { "generation": 8, "results": [] }, "show": false },
+        { "response": { "generation": 9, "results": [] }, "show": true }
+      ]
+    },
+    {
+      "name": "service-restart",
+      "events": [
+        { "send": { "query": "notes", "generation": 10, "limit": 10 } },
+        { "ownerChange": null, "clearResults": true, "unavailable": true, "refreshCapabilities": false },
+        { "ownerChange": ":1.2", "clearResults": true, "unavailable": false, "refreshCapabilities": true },
+        { "response": { "generation": 10, "results": [] }, "show": false },
+        { "send": { "query": "notes", "generation": 11, "limit": 10 } },
+        { "response": { "generation": 11, "results": [] }, "show": true }
+      ]
+    },
+    {
+      "name": "search-deadline",
+      "events": [
+        { "send": { "query": "notes", "generation": 12, "limit": 10 } },
+        { "queuedReply": 12 },
+        { "deadline": 12, "elapsedMs": 2000, "unavailable": true },
+        { "cancel": 12, "cancelled": false },
+        { "response": { "generation": 12, "results": [] }, "show": false }
+      ]
+    }
+  ],
+  "activation": [
+    {
+      "name": "open-local-application",
+      "request": { "actionToken": "mock_application_notes_001", "waylandActivationToken": "mock-wayland-token" },
+      "opened": true
+    },
+    {
+      "name": "superseded-token",
+      "request": { "actionToken": "mock_stale_token_000001", "waylandActivationToken": "" },
+      "error": "InvalidToken"
+    },
+    {
+      "name": "target-disappeared",
+      "request": { "actionToken": "mock_removed_token_00001", "waylandActivationToken": "" },
+      "error": "TargetGone",
+      "retryError": "InvalidToken"
+    },
+    {
+      "name": "file-access-revoked",
+      "request": { "actionToken": "mock_denied_token_000001", "waylandActivationToken": "" },
+      "error": "AccessDenied",
+      "retryError": "InvalidToken"
+    }
+  ],
+  "uiFallbacks": [
+    {
+      "name": "unknown-kind",
+      "result": { "id": "future:example", "kind": "future", "title": "Example", "subtitle": "", "icon": "", "actionToken": "mock_unknown_kind_000001" },
+      "render": false
+    }
+  ]
+}

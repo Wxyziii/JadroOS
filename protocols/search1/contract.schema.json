@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "generation": { "type": "integer", "minimum": 1, "maximum": 4294967295 },
+    "token": { "type": "string", "pattern": "^[A-Za-z0-9_-]{22,128}(?![\\s\\S])" },
+    "request": {
+      "type": "object",
+      "required": ["query", "generation", "limit"],
+      "additionalProperties": false,
+      "properties": {
+        "query": { "type": "string", "maxLength": 256, "pattern": "^[^\\u0000]*$" },
+        "generation": { "$ref": "#/$defs/generation" },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 50 }
+      }
+    },
+    "activation": {
+      "type": "object",
+      "required": ["actionToken", "waylandActivationToken"],
+      "additionalProperties": false,
+      "properties": {
+        "actionToken": { "$ref": "#/$defs/token" },
+        "waylandActivationToken": { "type": "string", "maxLength": 4096, "pattern": "^[^\\u0000]*$" }
+      }
+    },
+    "result": {
+      "type": "object",
+      "required": ["id", "kind", "title", "subtitle", "icon", "actionToken"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "kind": { "enum": ["application", "setting", "file"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "subtitle": { "type": "string", "maxLength": 1024 },
+        "icon": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9_.+-]*(?![\\s\\S])" },
+        "actionToken": { "$ref": "#/$defs/token" }
+      }
+    },
+    "response": {
+      "type": "object",
+      "required": ["generation", "results"],
+      "additionalProperties": false,
+      "properties": {
+        "generation": { "$ref": "#/$defs/generation" },
+        "results": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/result" } }
+      }
+    },
+    "error": {
+      "enum": ["InvalidQuery", "NotAvailable", "Cancelled", "StaleGeneration", "InvalidToken", "TargetGone", "AccessDenied", "Internal"]
+    }
+  }
+}

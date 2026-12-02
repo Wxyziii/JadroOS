@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Install dependencies
-        run: pacman -Syu --noconfirm --needed git python
+        run: pacman -Syu --noconfirm --needed git python python-jsonschema
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -25,6 +25,8 @@ jobs:
         run: python3 desktop/design-system/generate_tokens.py --check
       - name: Test design token generator
         run: python3 -m unittest discover -s desktop/design-system/tests
+      - name: Validate Spotlight Search1 contract
+        run: python3 -m unittest discover -s protocols/search1/tests
 
   desktop:
     runs-on: ubuntu-latest
