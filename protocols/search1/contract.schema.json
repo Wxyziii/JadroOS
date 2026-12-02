@@ -31,7 +31,7 @@
         "kind": { "enum": ["application", "setting", "file"] },
         "title": { "type": "string", "minLength": 1, "maxLength": 512 },
         "subtitle": { "type": "string", "maxLength": 1024 },
-        "icon": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9_.-]*(?![\\s\\S])" },
+        "icon": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9_.+-]*(?![\\s\\S])" },
         "actionToken": { "$ref": "#/$defs/token" }
       }
     },

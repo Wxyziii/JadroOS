@@ -1,4 +1,5 @@
 import json
+import unicodedata
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -13,6 +14,27 @@ FIXTURES = json.loads((ROOT / "fixtures.json").read_text(encoding="utf-8"))
 
 def validator(definition):
     return Draft202012Validator({**SCHEMA, "$ref": f"#/$defs/{definition}"})
+
+
+def normalized(text):
+    return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+
+
+def rank(query, row):
+    title = normalized(row["title"])
+    kind = ("application", "setting", "file").index(row["kind"])
+    title_characters = iter(title)
+    if title == query:
+        tier = 0 if kind == 0 else 1
+    elif title.startswith(query):
+        tier = 2
+    elif query in title:
+        tier = 3
+    elif all(character in title_characters for character in query):
+        tier = 4
+    else:
+        raise ValueError(f"Fixture result {row['id']} does not match the query")
+    return tier, kind, title.encode("utf-8"), row["id"].encode("utf-8")
 
 
 class SearchContractTests(unittest.TestCase):
@@ -62,11 +84,12 @@ class SearchContractTests(unittest.TestCase):
                 self.assertEqual(len(identities), len(results))
                 if not case["fileIndexEnabled"]:
                     self.assertTrue(all(row["kind"] != "file" for row in results))
-                if not request["query"].strip():
+                query = normalized(request["query"])
+                if query:
+                    ranks = [rank(query, row) for row in results]
+                    self.assertEqual(ranks, sorted(ranks))
+                else:
                     self.assertEqual(results, [])
-                if case["name"] == "application-first":
-                    self.assertEqual([row["kind"] for row in results],
-                                     ["application", "setting", "file"])
 
     def test_invalid_fields(self):
         for invalid in (
@@ -86,6 +109,12 @@ class SearchContractTests(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 self.assertFalse(validator("result").is_valid(result | invalid))
 
+    def test_theme_icon_names(self):
+        result = FIXTURES["queries"][0]["response"]["results"][0]
+        for icon in ("text-x-c++src", "image-svg+xml-compressed", ""):
+            with self.subTest(icon=icon):
+                validator("result").validate(result | {"icon": icon})
+
     def test_activation_and_fallback_fixtures(self):
         for case in FIXTURES["activation"]:
             with self.subTest(case=case["name"]):
@@ -93,6 +122,8 @@ class SearchContractTests(unittest.TestCase):
                 self.assertNotEqual("opened" in case, "error" in case)
                 if "error" in case:
                     validator("error").validate(case["error"])
+                    if case["error"] in {"TargetGone", "AccessDenied"}:
+                        self.assertEqual(case["retryError"], "InvalidToken")
                 else:
                     self.assertIs(case["opened"], True)
         for case in FIXTURES["uiFallbacks"]:
@@ -106,8 +137,11 @@ class SearchContractTests(unittest.TestCase):
         for transcript in FIXTURES["transcripts"]:
             with self.subTest(transcript=transcript["name"]):
                 newest = 0
+                owner = ":1.1"
                 pending = {}
                 cancelled = set()
+                timed_out = set()
+                queued = set()
                 for event in transcript["events"]:
                     if "send" in event:
                         request = event["send"]
@@ -115,11 +149,30 @@ class SearchContractTests(unittest.TestCase):
                         generation = request["generation"]
                         self.assertGreater(generation, newest)
                         newest = generation
-                        pending[generation] = request["limit"]
+                        self.assertIsNotNone(owner)
+                        pending[generation] = (owner, request["limit"])
+                    elif "ownerChange" in event:
+                        new_owner = event["ownerChange"]
+                        self.assertNotEqual(new_owner, owner)
+                        owner = new_owner
+                        self.assertIs(event["clearResults"], True)
+                        self.assertIs(event["unavailable"], owner is None)
+                        self.assertIs(event["refreshCapabilities"], owner is not None)
+                    elif "queuedReply" in event:
+                        generation = event["queuedReply"]
+                        self.assertIn(generation, pending)
+                        queued.add(generation)
+                    elif "deadline" in event:
+                        generation = event["deadline"]
+                        self.assertEqual(generation, newest)
+                        self.assertIn(generation, pending)
+                        self.assertEqual(event["elapsedMs"], 2000)
+                        self.assertIs(event["unavailable"], True)
+                        timed_out.add(generation)
                     elif "cancel" in event:
                         generation = event["cancel"]
                         expected = generation == newest and generation in pending
-                        expected = expected and generation not in cancelled
+                        expected = expected and generation not in cancelled and generation not in queued
                         self.assertIs(event["cancelled"], expected)
                         if expected:
                             cancelled.add(generation)
@@ -127,9 +180,11 @@ class SearchContractTests(unittest.TestCase):
                         response = event["response"]
                         validator("response").validate(response)
                         generation = response["generation"]
-                        self.assertLessEqual(len(response["results"]), pending.pop(generation))
+                        reply_owner, limit = pending.pop(generation)
+                        self.assertLessEqual(len(response["results"]), limit)
                         self.assertIs(event["show"], generation == newest
-                                      and generation not in cancelled)
+                                      and reply_owner == owner and generation not in cancelled
+                                      and generation not in timed_out)
                     else:
                         validator("error").validate(event["error"])
                         generation = event["generation"]
