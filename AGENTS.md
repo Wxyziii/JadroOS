@@ -28,3 +28,8 @@ Real macOS is the only visual reference (no Apple assets, no KDE lookalike theme
 - Claim a build, test, screenshot or result you didn't actually produce. "Not run" is fine; faking is not.
 - Bypass anti-cheat, grant arbitrary root, or merge/publish releases.
 - Rewrite unrelated code or reformat files outside your ticket.
+
+## Ecosystem coordination
+Cross-repository status, the ecosystem roadmap and agent handoffs live in the private
+[JadroWorkspace](https://github.com/Wxyziii/JadroWorkspace) repository. The task board in this repository stays authoritative for
+JadroOS tickets.
