@@ -17,7 +17,7 @@
 - For visible changes, run the nested session (`tools/dev-nested.sh`) and attach screenshots (`tools/screenshot-nested.sh`).
 - Open a PR with the template filled in and update your ticket's row on the task board in the same PR. Merge only when the JadroWorkspace
   [merge policy](https://github.com/Wxyziii/JadroWorkspace/blob/main/docs/development/merge-policy.md) allows it, via `./jadro pr merge`; never merge another agent's PR.
-- Tickets marked "cross-reviews" need the other agent's review (label `reviewed-by-<agent>`) before merging.
+- Tickets marked "cross-reviews" need the other agent's review (a PR comment `reviewed-by-<agent> <head sha>` for the current head commit) before merging.
 
 ## Decisions you must keep
 Real macOS is the only visual reference (no Apple assets, no KDE lookalike themes as sources) · Alt+Tab switches individual windows in most-recent order · Spotlight always opens on General · ChatGPT Instant goes only to the official app/site · Claude, Codex and Claude Code are separate routes · Arch + KWin + Quickshell shell + Qt apps; Rust only for services from Phase 3 · Windows switch is an explicit reboot.
