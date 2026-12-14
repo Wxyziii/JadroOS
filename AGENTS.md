@@ -15,8 +15,9 @@
 - Only start a ticket whose dependencies are `done`. Respect the "Don't start… before…" table in the roadmap.
 - Stay in your paths; anything else needs its own ticket or the owner's OK.
 - For visible changes, run the nested session (`tools/dev-nested.sh`) and attach screenshots (`tools/screenshot-nested.sh`).
-- Open a PR with the template filled in and update your ticket's row on the task board in the same PR. Never merge.
-- Tickets marked "cross-reviews" need the other agent's review before the owner merges.
+- Open a PR with the template filled in and update your ticket's row on the task board in the same PR. Merge only when the JadroWorkspace
+  [merge policy](https://github.com/Wxyziii/JadroWorkspace/blob/main/docs/development/merge-policy.md) allows it, via `./jadro pr merge`; never merge another agent's PR.
+- Tickets marked "cross-reviews" need the other agent's review (label `reviewed-by-<agent>`) before merging.
 
 ## Decisions you must keep
 Real macOS is the only visual reference (no Apple assets, no KDE lookalike themes as sources) · Alt+Tab switches individual windows in most-recent order · Spotlight always opens on General · ChatGPT Instant goes only to the official app/site · Claude, Codex and Claude Code are separate routes · Arch + KWin + Quickshell shell + Qt apps; Rust only for services from Phase 3 · Windows switch is an explicit reboot.
@@ -26,7 +27,7 @@ Real macOS is the only visual reference (no Apple assets, no KDE lookalike theme
 - Put credentials, tokens or API keys in the repo, logs or prompts; scrape cookies; use undocumented provider endpoints.
 - Make real AI provider calls or anything that could cost money before Phase 7 and the owner's approval.
 - Claim a build, test, screenshot or result you didn't actually produce. "Not run" is fine; faking is not.
-- Bypass anti-cheat, grant arbitrary root, or merge/publish releases.
+- Bypass anti-cheat, grant arbitrary root, publish releases, or merge outside the merge policy.
 - Rewrite unrelated code or reformat files outside your ticket.
 
 ## Ecosystem coordination
